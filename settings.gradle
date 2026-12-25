@@ -1,0 +1,4 @@
+rootProject.name = 'saavan-server'
+include 'server-spring'
+include 'server-plain'
+include 'server-micronaut'

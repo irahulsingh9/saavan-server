@@ -1,0 +1,30 @@
+plugins {
+    id 'java'
+    id 'io.micronaut.application' version '4.4.0'
+}
+
+group = 'com.saavan'
+version = '0.1.0-SNAPSHOT'
+
+java { sourceCompatibility = '17' }
+
+repositories { mavenCentral() }
+
+micronaut {
+    version = '4.4.0'
+    runtime('netty')
+    processing {
+        incremental(true)
+        annotations('com.saavan.server.micronaut.*')
+    }
+}
+
+dependencies {
+    implementation 'io.micronaut:micronaut-http-server-netty'
+    implementation 'io.micronaut:micronaut-jackson-databind'
+    runtimeOnly 'ch.qos.logback:logback-classic'
+}
+
+application {
+    mainClass = 'com.saavan.server.micronaut.Application'
+}
