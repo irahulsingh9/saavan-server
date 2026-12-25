@@ -5,7 +5,6 @@ import java.io.*;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 
-@Component("smppSmsSender")
 public class SmppSmsSender implements SmsSender {
 
     private final String host;

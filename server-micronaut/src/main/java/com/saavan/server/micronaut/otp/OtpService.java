@@ -16,6 +16,7 @@ public class OtpService {
     private final String pass = "saavanpass";
 
     private Connection conn() throws SQLException {
+        try { Class.forName("org.postgresql.Driver"); } catch (ClassNotFoundException e) { throw new SQLException("postgres driver not found", e); }
         return DriverManager.getConnection(jdbcUrl, user, pass);
     }
 
