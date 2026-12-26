@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: saavan-ai
+    runtime: docker
+    dockerfilePath: ./ai-service/Dockerfile
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: LLAMA_ARG_API_KEY
+        generateValue: true
