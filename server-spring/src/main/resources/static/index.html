@@ -342,6 +342,15 @@
   .ctrl.play svg { width: 18px; height: 18px; }
   .screen-foot { margin-top: auto; display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted); padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
 
+  /* phone slider */
+  .phone-slider { padding: 0; position: relative; overflow: hidden; }
+  .slider-track { position: relative; width: 100%; height: 100%; }
+  .slider-track .slide { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 32px; opacity: 0; transition: opacity 0.6s ease; }
+  .slider-track .slide.active { opacity: 1; }
+  .slider-dots { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; z-index: 2; }
+  .slider-dots .dot-slide { width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,0.4); transition: background 0.3s; }
+  .slider-dots .dot-slide.active { background: #fff; }
+
   .float-chip {
     position: absolute;
     display: inline-flex;
@@ -641,27 +650,21 @@
 
       <div class="stage" aria-hidden="true">
         <div class="phone">
-          <div class="screen">
-            <div class="screen-top">
-              <span>9:41</span>
-              <b>Saavan</b>
-              <span>100%</span>
+          <div class="screen phone-slider">
+            <div class="slider-track">
+              <img src="/assets/screens/splash.png" alt="Saavan splash screen" class="slide active">
+              <img src="/assets/screens/home.png" alt="Saavan home screen" class="slide">
+              <img src="/assets/screens/library.png" alt="Saavan library screen" class="slide">
+              <img src="/assets/screens/personal-info.png" alt="Saavan personal info screen" class="slide">
+              <img src="/assets/screens/profile-complete.png" alt="Saavan profile screen" class="slide">
             </div>
-            <div class="art">
-              <svg viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/></svg>
+            <div class="slider-dots">
+              <span class="dot-slide active"></span>
+              <span class="dot-slide"></span>
+              <span class="dot-slide"></span>
+              <span class="dot-slide"></span>
+              <span class="dot-slide"></span>
             </div>
-            <div class="track">
-              <h4>Monsoon Nights</h4>
-              <p>Saavan Demo · Now playing</p>
-              <div class="bar"><i></i></div>
-              <div class="times"><span>1:12</span><span>3:45</span></div>
-              <div class="controls">
-                <span class="ctrl"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></span>
-                <span class="ctrl play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
-                <span class="ctrl"><svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg></span>
-              </div>
-            </div>
-            <div class="screen-foot"><span>Self-hosted</span><span>No ads</span><span>OTP login</span></div>
           </div>
         </div>
         <div class="float-chip chip-1">
@@ -886,6 +889,21 @@
       var cur = document.documentElement.getAttribute('data-theme') || 'dark';
       apply(cur === 'light' ? 'dark' : 'light');
     });
+  })();
+  (function () {
+    // Phone slider auto-advance
+    var slides = document.querySelectorAll('.phone-slider .slide');
+    var dots = document.querySelectorAll('.phone-slider .dot-slide');
+    var current = 0;
+    if (slides.length > 1) {
+      setInterval(function () {
+        slides[current].classList.remove('active');
+        if (dots[current]) dots[current].classList.remove('active');
+        current = (current + 1) % slides.length;
+        slides[current].classList.add('active');
+        if (dots[current]) dots[current].classList.add('active');
+      }, 2500);
+    }
   })();
   (function () {
     var ids = ['heroDownloadBtn','downloadBtn','navDownloadBtn'];
