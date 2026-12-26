@@ -1,7 +1,7 @@
 ﻿{
-  "name": "Saavan Music Server",
-  "short_name": "Saavan",
-  "description": "Saavan Music Server - self-hosted music server and Android app.",
+  "name": "Saavan Music",
+  "short_name": "Saavan Music",
+  "description": "Saavan Music - self-hosted music server and Android app.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
