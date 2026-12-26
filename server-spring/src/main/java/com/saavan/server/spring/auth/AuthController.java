@@ -101,7 +101,7 @@ public class AuthController {
         return Map.of("phone", jwt.getSubject(), "status", "active");
     }
 
-    @PutMapping("/profile")
+    @PostMapping("/profile")
     public Map<String, Object> updateProfile(@RequestBody Map<String, String> body, @AuthenticationPrincipal Jwt jwt) {
         if (jwt == null) throw new UnauthorizedException("authentication required");
         String phone = jwt.getSubject();
@@ -112,7 +112,7 @@ public class AuthController {
         return Map.of("updated", true, "phone", phone);
     }
 
-    @DeleteMapping("/account")
+    @PostMapping("/account/delete")
     public Map<String, Object> deleteAccount(@AuthenticationPrincipal Jwt jwt) {
         if (jwt == null) throw new UnauthorizedException("authentication required");
         String phone = jwt.getSubject();

@@ -35,7 +35,7 @@ public class SettingsController {
         return Map.of("settings", settings);
     }
 
-    @PutMapping
+    @PostMapping
     public Map<String, Object> updateSettings(@RequestBody Map<String, String> body, @AuthenticationPrincipal Jwt jwt) {
         if (jwt == null) throw new UnauthorizedException("authentication required");
         String phone = jwt.getSubject();
