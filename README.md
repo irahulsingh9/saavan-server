@@ -39,3 +39,13 @@ SMS: pluggable sender. Default console (OTP printed to stdout). Set -Dsms.provid
 
 The table is seeded with 3 demo tracks. On startup, the server writes small WAV tone files into the `media/` folder (`saavan.media.dir`) if they are missing. Real tracks can be added by inserting rows with a matching `file_name` in that folder.
 
+## Free public HTTPS link (no domain, no account)
+
+For phones on mobile data, without a domain, run the free Cloudflare quick tunnel on the server PC:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run/start-free-tunnel.ps1
+```
+
+It downloads `cloudflared.exe` once into `%USERPROFILE%\tools\cloudflared`, opens a tunnel to `http://127.0.0.1:8081` and prints a `https://....trycloudflare.com` link. Paste that link into the Saavan app's Server link box. Keep the window open while using the app. The link changes when the script restarts.
+
