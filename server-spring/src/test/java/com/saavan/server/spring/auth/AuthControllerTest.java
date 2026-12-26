@@ -4,6 +4,7 @@ import com.saavan.server.spring.config.GlobalExceptionHandler;
 import com.saavan.server.spring.otp.OtpService;
 import com.saavan.server.spring.security.TokenService;
 import com.saavan.server.spring.security.UnauthorizedException;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -34,11 +35,14 @@ class AuthControllerTest {
     @Mock
     private TokenService tokenService;
 
+    @Mock
+    private JdbcTemplate jdbc;
+
     private MockMvc mockMvc;
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.standaloneSetup(new AuthController(otpService, tokenService))
+        mockMvc = MockMvcBuilders.standaloneSetup(new AuthController(otpService, tokenService, jdbc))
             .setControllerAdvice(new GlobalExceptionHandler())
             .build();
     }
@@ -254,7 +258,7 @@ class AuthControllerTest {
 
     @Test
     void logoutAllRequiresAuthentication() {
-        AuthController controller = new AuthController(otpService, tokenService);
+        AuthController controller = new AuthController(otpService, tokenService, jdbc);
 
         UnauthorizedException ex = org.junit.jupiter.api.Assertions.assertThrows(
             UnauthorizedException.class, () -> controller.logoutAll(null));
@@ -269,7 +273,7 @@ class AuthControllerTest {
             .subject(PHONE)
             .build();
 
-        Map<String, Object> result = new AuthController(otpService, tokenService).logoutAll(jwt);
+        Map<String, Object> result = new AuthController(otpService, tokenService, jdbc).logoutAll(jwt);
 
         org.junit.jupiter.api.Assertions.assertEquals(Map.of("revokedSessions", 2), result);
     }
