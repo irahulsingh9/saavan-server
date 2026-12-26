@@ -3,6 +3,11 @@ package com.saavan.server.spring.auth;
 import com.saavan.server.spring.config.RateLimitException;
 import com.saavan.server.spring.config.RateLimiter;
 import com.saavan.server.spring.otp.OtpService;
+import com.saavan.server.spring.security.TokenService;
+import com.saavan.server.spring.security.UnauthorizedException;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -14,28 +19,36 @@ public class AuthController {
 
     private static final Pattern PHONE = Pattern.compile("^\\+?[0-9]{7,15}$");
     private static final Pattern OTP = Pattern.compile("^[0-9]{4,8}$");
-    private final OtpService otpService;
-    private final RateLimiter requestLimiter = new RateLimiter(5, 10 * 60 * 1000L);
-    private final RateLimiter verifyLimiter = new RateLimiter(10, 10 * 60 * 1000L);
+    private static final long WINDOW_MS = 10 * 60 * 1000L;
 
-    public AuthController(OtpService otpService) {
+    private final OtpService otpService;
+    private final TokenService tokenService;
+    private final RateLimiter requestLimiter = new RateLimiter(5, WINDOW_MS);
+    private final RateLimiter verifyLimiter = new RateLimiter(10, WINDOW_MS);
+    private final RateLimiter ipRequestLimiter = new RateLimiter(30, WINDOW_MS);
+    private final RateLimiter ipVerifyLimiter = new RateLimiter(60, WINDOW_MS);
+    private final RateLimiter refreshLimiter = new RateLimiter(60, WINDOW_MS);
+
+    public AuthController(OtpService otpService, TokenService tokenService) {
         this.otpService = otpService;
+        this.tokenService = tokenService;
     }
 
     @PostMapping("/otp/request")
-    public Map<String, Object> requestOtp(@RequestBody Map<String, String> body) {
+    public Map<String, Object> requestOtp(@RequestBody Map<String, String> body, HttpServletRequest request) {
         String phone = body == null ? null : body.get("phone");
         if (phone == null || !PHONE.matcher(phone).matches()) {
             throw new IllegalArgumentException("invalid phone");
         }
-        if (!requestLimiter.allow(phone)) {
+        String ip = clientIp(request);
+        if (!requestLimiter.allow(phone) || !ipRequestLimiter.allow(ip)) {
             throw new RateLimitException("too many requests, try later");
         }
-        return otpService.requestOtp(phone);
+        return otpService.requestOtp(phone, ip);
     }
 
     @PostMapping("/otp/verify")
-    public Map<String, Object> verifyOtp(@RequestBody Map<String, String> body) {
+    public Map<String, Object> verifyOtp(@RequestBody Map<String, String> body, HttpServletRequest request) {
         String phone = body == null ? null : body.get("phone");
         String otp = body == null ? null : body.get("otp");
         if (phone == null || !PHONE.matcher(phone).matches()) {
@@ -44,9 +57,45 @@ public class AuthController {
         if (otp == null || !OTP.matcher(otp).matches()) {
             throw new IllegalArgumentException("invalid otp");
         }
-        if (!verifyLimiter.allow(phone)) {
+        String ip = clientIp(request);
+        if (!verifyLimiter.allow(phone) || !ipVerifyLimiter.allow(ip)) {
             throw new RateLimitException("too many attempts, try later");
         }
-        return otpService.verifyOtp(phone, otp);
+        return otpService.verifyOtp(phone, otp, ip);
+    }
+
+    @PostMapping("/token/refresh")
+    public Map<String, Object> refreshToken(@RequestBody Map<String, String> body, HttpServletRequest request) {
+        String token = body == null ? null : body.get("refreshToken");
+        if (token == null || token.isBlank()) {
+            throw new IllegalArgumentException("invalid refresh token");
+        }
+        if (!refreshLimiter.allow(clientIp(request))) {
+            throw new RateLimitException("too many requests, try later");
+        }
+        return tokenService.refresh(token);
+    }
+
+    @PostMapping("/logout")
+    public Map<String, Object> logout(@RequestBody Map<String, String> body) {
+        String token = body == null ? null : body.get("refreshToken");
+        if (token == null || token.isBlank()) {
+            throw new IllegalArgumentException("invalid refresh token");
+        }
+        tokenService.revokeFamilyByToken(token);
+        return Map.of("status", "logged out");
+    }
+
+    @PostMapping("/logout-all")
+    public Map<String, Object> logoutAll(@AuthenticationPrincipal Jwt jwt) {
+        if (jwt == null) {
+            throw new UnauthorizedException("authentication required");
+        }
+        int revoked = tokenService.revokeAllForPhone(jwt.getSubject());
+        return Map.of("revokedSessions", revoked);
+    }
+
+    private static String clientIp(HttpServletRequest request) {
+        return request == null ? "unknown" : request.getRemoteAddr();
     }
 }

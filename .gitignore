@@ -20,5 +20,14 @@ Thumbs.db
 # Runtime media
 media/
 
+# Secrets and generated keys
+security-keys/
+*.pem
+.env
+.env.*
+keystore.properties
+*.jks
+*.keystore
+
 # Logs
 *.log

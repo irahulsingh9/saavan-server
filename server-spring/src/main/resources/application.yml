@@ -1,18 +1,22 @@
 server:
   port: 8081
   shutdown: graceful
+  tomcat:
+    max-http-form-post-size: 64KB
+    max-swallow-size: 64KB
 spring:
   application:
     name: saavan-spring
   datasource:
-    url: jdbc:postgresql://127.0.0.1:5432/saavan
-    username: postgres
-    password: saavanpass
+    url: ${SAAVAN_DB_URL:jdbc:postgresql://127.0.0.1:5432/saavan}
+    username: ${SAAVAN_DB_USER:postgres}
+    password: ${SAAVAN_DB_PASSWORD:saavanpass}
     driver-class-name: org.postgresql.Driver
-  sql:
-    init:
-      mode: always
-      schema-locations: classpath:schema.sql
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    baseline-version: 0
+    locations: classpath:db/migration
   lifecycle:
     timeout-per-shutdown-phase: 30s
 management:
@@ -20,10 +24,15 @@ management:
     web:
       exposure:
         include: health,info,metrics
-saavan:
-  media:
-    dir: media
 logging:
   level:
     root: INFO
     com.saavan: DEBUG
+saavan:
+  media:
+    dir: media
+  security:
+    key-dir: ${SAAVAN_JWT_KEY_DIR:security-keys}
+    stream-secret: ${SAAVAN_STREAM_SECRET:dev-stream-secret-change-me}
+  otp:
+    hmac-key: ${SAAVAN_OTP_HMAC_KEY:dev-otp-key-change-me}

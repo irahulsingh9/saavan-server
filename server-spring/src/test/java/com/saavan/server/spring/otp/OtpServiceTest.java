@@ -1,15 +1,18 @@
 package com.saavan.server.spring.otp;
 
+import com.saavan.server.spring.security.AuditService;
+import com.saavan.server.spring.security.TokenService;
 import com.saavan.server.spring.sms.SmsSender;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -26,6 +29,8 @@ class OtpServiceTest {
     private static final String PHONE = "+919000000001";
     private static final String SALT = "test-salt";
     private static final String OTP = "123456";
+    private static final String HMAC_KEY = "test-hmac-key";
+    private static final String IP = "127.0.0.1";
 
     @Mock
     private JdbcTemplate jdbc;
@@ -33,35 +38,65 @@ class OtpServiceTest {
     @Mock
     private SmsSender sms;
 
-    @InjectMocks
+    @Mock
+    private TokenService tokens;
+
+    @Mock
+    private AuditService audit;
+
     private OtpService service;
+
+    @BeforeEach
+    void setUp() {
+        service = new OtpService(jdbc, sms, tokens, audit, HMAC_KEY);
+    }
 
     @Test
     void requestOtpInsertsRowAndSendsSixDigitOtp() {
+        when(jdbc.queryForObject(anyString(), eq(Timestamp.class), any(Object[].class))).thenReturn(null);
         when(jdbc.update(anyString(), any(Object[].class))).thenReturn(1);
         when(jdbc.queryForObject(anyString(), eq(Long.class), any(Object[].class))).thenReturn(42L);
 
-        Map<String, Object> result = service.requestOtp(PHONE);
+        Map<String, Object> result = service.requestOtp(PHONE, IP);
 
         assertEquals(Map.of("requestId", 42L, "expiresIn", 300), result);
         verify(jdbc).update(startsWith("INSERT INTO otp_requests"), eq(PHONE), anyString(), anyString(), any(Timestamp.class));
         verify(sms).send(eq(PHONE), matches("Your Saavan OTP is \\d{6}\\. Valid for 5 minutes\\."));
+        verify(audit).log(eq(PHONE), eq("otp_requested"), isNull(), eq(IP));
     }
 
     @Test
-    void verifyOtpWithCorrectCodeReturnsTokenAndStoresSession() {
+    void requestOtpWithinCooldownIsBlocked() {
+        when(jdbc.queryForObject(anyString(), eq(Timestamp.class), any(Object[].class)))
+            .thenReturn(Timestamp.valueOf(LocalDateTime.now().minusSeconds(10)));
+
+        IllegalStateException ex = assertThrows(IllegalStateException.class,
+            () -> service.requestOtp(PHONE, IP));
+
+        assertEquals("please wait before requesting a new OTP", ex.getMessage());
+        verify(jdbc, never()).update(anyString(), any(Object[].class));
+        verifyNoInteractions(sms);
+    }
+
+    @Test
+    void verifyOtpWithCorrectCodeReturnsTokens() {
+        Map<String, Object> tokenPair = Map.of(
+            "accessToken", "access-1",
+            "refreshToken", "refresh-1",
+            "tokenType", "Bearer",
+            "expiresIn", 900L);
         when(jdbc.queryForList(anyString(), any(Object[].class)))
             .thenReturn(List.of(row(OTP, 0, false, LocalDateTime.now().plusMinutes(5))));
         when(jdbc.update(anyString(), any(Object[].class))).thenReturn(1);
+        when(tokens.issue(PHONE)).thenReturn(tokenPair);
 
-        Map<String, Object> result = service.verifyOtp(PHONE, OTP);
+        Map<String, Object> result = service.verifyOtp(PHONE, OTP, IP);
 
-        String token = (String) result.get("token");
-        assertNotNull(token);
-        assertFalse(token.isBlank());
+        assertEquals(tokenPair, result);
         verify(jdbc).update(startsWith("UPDATE otp_requests SET verified = TRUE"), eq(7L));
         verify(jdbc).update(startsWith("INSERT INTO users"), eq(PHONE));
-        verify(jdbc).update(startsWith("INSERT INTO sessions"), eq(token), eq(PHONE), any(Timestamp.class));
+        verify(tokens).issue(PHONE);
+        verify(audit).log(eq(PHONE), eq("otp_verified"), isNull(), eq(IP));
     }
 
     @Test
@@ -70,12 +105,12 @@ class OtpServiceTest {
             .thenReturn(List.of(row(OTP, 0, false, LocalDateTime.now().plusMinutes(5))));
 
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
-            () -> service.verifyOtp(PHONE, "000000"));
+            () -> service.verifyOtp(PHONE, "000000", IP));
 
         assertEquals("Invalid OTP", ex.getMessage());
         verify(jdbc).update(startsWith("UPDATE otp_requests SET attempts = attempts + 1"), eq(7L));
-        verify(jdbc, never()).update(startsWith("UPDATE otp_requests SET verified = TRUE"), anyLong());
-        verify(jdbc, never()).update(startsWith("INSERT INTO sessions"), anyString(), anyString(), any(Timestamp.class));
+        verify(tokens, never()).issue(anyString());
+        verify(audit).log(eq(PHONE), eq("otp_failed"), isNull(), eq(IP));
     }
 
     @Test
@@ -84,10 +119,11 @@ class OtpServiceTest {
             .thenReturn(List.of(row(OTP, 0, false, LocalDateTime.now().minusMinutes(1))));
 
         IllegalStateException ex = assertThrows(IllegalStateException.class,
-            () -> service.verifyOtp(PHONE, OTP));
+            () -> service.verifyOtp(PHONE, OTP, IP));
 
         assertEquals("OTP expired", ex.getMessage());
         verify(jdbc, never()).update(anyString(), any(Object[].class));
+        verify(audit).log(eq(PHONE), eq("otp_expired"), isNull(), eq(IP));
     }
 
     @Test
@@ -96,7 +132,7 @@ class OtpServiceTest {
             .thenReturn(List.of(row(OTP, 5, false, LocalDateTime.now().plusMinutes(5))));
 
         IllegalStateException ex = assertThrows(IllegalStateException.class,
-            () -> service.verifyOtp(PHONE, OTP));
+            () -> service.verifyOtp(PHONE, OTP, IP));
 
         assertEquals("Too many attempts", ex.getMessage());
         verify(jdbc, never()).update(anyString(), any(Object[].class));
@@ -108,7 +144,7 @@ class OtpServiceTest {
             .thenReturn(List.of(row(OTP, 0, true, LocalDateTime.now().plusMinutes(5))));
 
         IllegalStateException ex = assertThrows(IllegalStateException.class,
-            () -> service.verifyOtp(PHONE, OTP));
+            () -> service.verifyOtp(PHONE, OTP, IP));
 
         assertEquals("Already verified", ex.getMessage());
     }
@@ -118,7 +154,7 @@ class OtpServiceTest {
         when(jdbc.queryForList(anyString(), any(Object[].class))).thenReturn(List.of());
 
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
-            () -> service.verifyOtp(PHONE, OTP));
+            () -> service.verifyOtp(PHONE, OTP, IP));
 
         assertEquals("No OTP request found", ex.getMessage());
     }
@@ -126,7 +162,7 @@ class OtpServiceTest {
     private static Map<String, Object> row(String otp, int attempts, boolean verified, LocalDateTime expires) {
         Map<String, Object> r = new HashMap<>();
         r.put("id", 7L);
-        r.put("otp_hash", sha256(SALT + otp));
+        r.put("otp_hash", hmac(SALT + otp));
         r.put("salt", SALT);
         r.put("expires_at", Timestamp.valueOf(expires));
         r.put("attempts", attempts);
@@ -134,10 +170,11 @@ class OtpServiceTest {
         return r;
     }
 
-    private static String sha256(String input) {
+    private static String hmac(String input) {
         try {
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
-            byte[] b = md.digest(input.getBytes(StandardCharsets.UTF_8));
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(HMAC_KEY.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            byte[] b = mac.doFinal(input.getBytes(StandardCharsets.UTF_8));
             StringBuilder sb = new StringBuilder();
             for (byte x : b) sb.append(String.format("%02x", x));
             return sb.toString();
