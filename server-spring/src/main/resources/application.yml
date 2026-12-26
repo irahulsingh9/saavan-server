@@ -38,3 +38,5 @@ saavan:
     trusted-proxy: ${SAAVAN_TRUST_PROXY:false}
   otp:
     hmac-key: ${SAAVAN_OTP_HMAC_KEY}
+  admin:
+    key: ${SAAVAN_ADMIN_KEY:}

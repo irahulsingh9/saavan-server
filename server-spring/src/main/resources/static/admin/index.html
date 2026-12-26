@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Saavan Admin</title>
+  <link rel="icon" type="image/png" href="/assets/saavan_icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{--bg:#0f1230;--bg2:#151a3f;--panel:#171c45;--panel2:#1c2254;--line:rgba(255,255,255,.08);--text:#eef2ff;--muted:#9aa4c7;--mint:#34d399;--mint2:#7ee7c2;--blue:#6aa8ff;--danger:#ff7b8a;--shadow:0 10px 30px rgba(0,0,0,.25);--radius:18px;}
+    *{box-sizing:border-box} body{margin:0;font-family:Manrope,system-ui,Segoe UI,Arial,sans-serif;background:radial-gradient(1000px 500px at 10% -10%, rgba(52,211,153,.18), transparent 60%),radial-gradient(800px 500px at 100% 0%, rgba(106,168,255,.16), transparent 60%),var(--bg);color:var(--text);}
+    .app{display:grid;grid-template-columns:260px 1fr;min-height:100vh}
+    .side{padding:22px 18px;border-right:1px solid var(--line);background:linear-gradient(180deg, rgba(255,255,255,.02), transparent), #12163a;position:sticky;top:0;height:100vh}
+    .brand{display:flex;align-items:center;gap:12px;padding:8px 10px 22px;border-bottom:1px solid var(--line);margin-bottom:18px}
+    .brand img.icon{width:42px;height:42px;border-radius:12px;object-fit:cover;box-shadow:0 8px 18px rgba(52,211,153,.2)}
+    .brand img.word{height:28px;width:auto;display:block}
+    .nav a{display:flex;align-items:center;gap:10px;padding:12px 12px;border-radius:12px;color:var(--muted);text-decoration:none;margin-bottom:6px;font-weight:600}
+    .nav a.active,.nav a:hover{background:rgba(52,211,153,.1);color:var(--text)}
+    .dot{width:8px;height:8px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 4px rgba(52,211,153,.12)}
+    .side-note{margin-top:18px;padding:14px;border:1px solid var(--line);border-radius:14px;color:var(--muted);font-size:12px;line-height:1.6;background:rgba(255,255,255,.02)}
+    .main{padding:24px 28px 40px}
+    .top{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-bottom:22px}
+    h1{margin:0;font-size:28px;letter-spacing:-.5px} .sub{color:var(--muted);margin-top:6px;font-size:14px}
+    .actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .btn{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:10px 14px;border-radius:12px;font:inherit;font-weight:700;cursor:pointer}
+    .btn.primary{background:linear-gradient(135deg,#34d399,#4ad6b2);color:#082016;border:none}
+    .btn:hover{filter:brightness(1.06)}
+    .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:18px}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.01)), var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+    .stat{padding:18px}
+    .label{color:var(--muted);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.8px}
+    .value{font-size:30px;font-weight:800;margin-top:8px;letter-spacing:-.5px}
+    .meta{margin-top:8px;color:var(--mint2);font-size:12px;font-weight:600}
+    .row{display:grid;grid-template-columns:1.7fr 1fr;gap:16px;margin-bottom:18px}
+    .panel{padding:18px}
+    .panel h2{margin:0 0 4px;font-size:16px} .panel p{margin:0;color:var(--muted);font-size:13px}
+    .panel-head{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:14px}
+    .chart{height:280px;display:flex;align-items:flex-end;gap:10px;padding-top:10px}
+    .bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}
+    .bars{height:220px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:4px}
+    .bar{width:10px;border-radius:8px 8px 0 0;min-height:2px}
+    .bar.login{background:linear-gradient(180deg,#7ee7c2,#34d399)} .bar.open{background:linear-gradient(180deg,#9bc2ff,#6aa8ff)}
+    .bar-label{font-size:10px;color:var(--muted);white-space:nowrap}
+    .legend{display:flex;gap:14px;color:var(--muted);font-size:12px}
+    .legend span{display:flex;align-items:center;gap:6px}.sw{width:10px;height:10px;border-radius:3px}
+    .list{display:flex;flex-direction:column;gap:10px}
+    .list-item{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+    .list-item:last-child{border-bottom:none;padding-bottom:0}
+    .pill{padding:5px 9px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(52,211,153,.12);color:var(--mint2);white-space:nowrap}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    th,td{padding:12px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+    th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.7px;font-weight:800}
+    tr:hover td{background:rgba(255,255,255,.02)}
+    .muted{color:var(--muted)} .ok{color:var(--mint2)} .warn{color:#ffd27a}
+    .login{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    input{background:#10153a;border:1px solid var(--line);color:var(--text);padding:11px 12px;border-radius:12px;font:inherit;min-width:280px}
+    input:focus{outline:2px solid rgba(52,211,153,.25);border-color:rgba(52,211,153,.45)}
+    .banner{margin-bottom:16px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--muted);font-size:13px}
+    .banner.error{border-color:rgba(255,123,138,.35);color:#ffd7dc;background:rgba(255,123,138,.08)}
+    .two{display:grid;grid-template-columns:1.5fr 1fr;gap:16px}
+    .detail{min-height:220px}
+    .kv{display:grid;grid-template-columns:160px 1fr;gap:8px 12px;font-size:13px}
+    .k{color:var(--muted)} .v{font-weight:600;word-break:break-word}
+    .small{font-size:12px}
+    @media (max-width:1100px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.row,.two{grid-template-columns:1fr}}
+    @media (max-width:800px){.app{grid-template-columns:1fr}.side{position:static;height:auto;border-right:none;border-bottom:1px solid var(--line)}.main{padding:18px}.chart{height:240px}}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="side">
+      <div class="brand">
+        <img class="icon" src="/assets/saavan_icon.png" alt="Saavan">
+        <img class="word" src="/assets/saavan_logo_name.png" alt="Saavan">
+      </div>
+      <nav class="nav">
+        <a class="active" href="#overview"><span class="dot"></span>Overview</a>
+        <a href="#users"><span class="dot" style="background:#6aa8ff;box-shadow:0 0 0 4px rgba(106,168,255,.12)"></span>Users</a>
+      </nav>
+      <div class="side-note">
+        <strong style="color:#eef2ff">Privacy-safe analytics</strong><br>
+        Shows only login/open counts, login method, phone number, playlists and downloads. No passwords, OTPs, tokens, or personal profile data.
+      </div>
+    </aside>
+    <main class="main">
+      <div class="top">
+        <div>
+          <h1>Admin Dashboard</h1>
+          <div class="sub">Saavan music app overview — users, activity, playlists, downloads.</div>
+        </div>
+        <div class="actions">
+          <button class="btn" id="refreshBtn">Refresh</button>
+          <button class="btn" id="logoutBtn">Lock</button>
+        </div>
+      </div>
+
+      <div id="banner" class="banner">Enter your admin key to load dashboard data.</div>
+
+      <div class="card panel" style="margin-bottom:18px">
+        <div class="panel-head">
+          <div>
+            <h2>Admin access</h2>
+            <p>Uses <code>X-Admin-Key</code> (server env: <code>SAAVAN_ADMIN_KEY</code>). Key is stored only in this browser.</p>
+          </div>
+        </div>
+        <div class="login">
+          <input id="keyInput" type="password" placeholder="Enter SAAVAN_ADMIN_KEY" autocomplete="off">
+          <button class="btn primary" id="saveKeyBtn">Unlock dashboard</button>
+          <span class="muted small" id="statusText"></span>
+        </div>
+      </div>
+
+      <section id="overview">
+        <div class="grid">
+          <div class="card stat"><div class="label">Total users</div><div class="value" id="mUsers">-</div><div class="meta">Registered (phone OTP)</div></div>
+          <div class="card stat"><div class="label">Active users (24h)</div><div class="value" id="mActive">-</div><div class="meta">Users with app activity</div></div>
+          <div class="card stat"><div class="label">App opens (24h)</div><div class="value" id="mOpens24">-</div><div class="meta" id="mOpensMore">30d: - / 365d: -</div></div>
+          <div class="card stat"><div class="label">Logins (24h)</div><div class="value" id="mLogins24">-</div><div class="meta" id="mLoginsMore">30d: - / 365d: -</div></div>
+        </div>
+
+        <div class="row">
+          <div class="card panel">
+            <div class="panel-head">
+              <div><h2>Activity (last 30 days)</h2><p>Daily logins and app opens.</p></div>
+              <div class="legend"><span><i class="sw" style="background:#34d399"></i>Logins</span><span><i class="sw" style="background:#6aa8ff"></i>Opens</span></div>
+            </div>
+            <div class="chart" id="dailyChart"></div>
+          </div>
+          <div class="card panel">
+            <div class="panel-head"><div><h2>Login methods</h2><p>How users sign in.</p></div></div>
+            <div class="list" id="methodsList"></div>
+            <div style="height:14px"></div>
+            <div class="panel-head" style="margin-bottom:8px"><div><h2>Library</h2><p>Content totals.</p></div></div>
+            <div class="list" id="libraryList"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="users" class="two">
+        <div class="card panel">
+          <div class="panel-head">
+            <div><h2>Users</h2><p>Phone number, login method, opens, playlists, downloads.</p></div>
+            <span class="pill" id="userCount">0 users</span>
+          </div>
+          <div style="overflow:auto">
+            <table>
+              <thead><tr>
+                <th>Phone</th><th>Method</th><th>Logins</th><th>Opens 24h</th><th>30d</th><th>365d</th><th>Playlists</th><th>Downloads</th><th>Last login</th>
+              </tr></thead>
+              <tbody id="usersBody"><tr><td colspan="9" class="muted">No data loaded.</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card panel detail">
+          <div class="panel-head"><div><h2>User detail</h2><p>Click a user row.</p></div></div>
+          <div id="userDetail" class="muted">No user selected.</div>
+        </div>
+      </section>
+    </main>
+  </div>
+<script>
+const $ = (id) => document.getElementById(id);
+const keyStore = 'saavan_admin_key';
+const getKey = () => localStorage.getItem(keyStore) || '';
+const setKey = (v) => localStorage.setItem(keyStore, v);
+const clearKey = () => localStorage.removeItem(keyStore);
+function setBanner(msg, err){ const b=$('banner'); b.textContent=msg; b.className='banner'+(err?' error':''); }
+function fmtDate(v){ if(!v) return '-'; const d=new Date(v); return isNaN(d)?String(v):d.toLocaleString(); }
+function esc(s){ return String(s??'').replace(/[&<>"']/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+async function api(path){
+  const key=getKey(); if(!key) throw new Error('Admin key missing');
+  const r = await fetch(path,{headers:{'X-Admin-Key':key}});
+  const txt = await r.text(); let data; try{data=JSON.parse(txt);}catch{data={raw:txt};}
+  if(!r.ok){ throw new Error(data.error || data.message || ('HTTP '+r.status)); }
+  return data;
+}
+function renderMethods(methods){
+  const el=$('methodsList'); el.innerHTML='';
+  const list=(methods&&methods.length)?methods:[{method:'phone_otp',count:0}];
+  const total=list.reduce((a,b)=>a+Number(b.count||0),0)||1;
+  list.forEach(m=>{
+    const pct=Math.round((Number(m.count||0)*100)/total);
+    el.innerHTML += `<div class="list-item"><div><div style="font-weight:700">${esc(m.method||'unknown')}</div><div class="muted small">${esc(m.count||0)} logins</div></div><div class="pill">${pct}%</div></div>`;
+  });
+}
+function renderLibrary(o){
+  const el=$('libraryList');
+  const items=[['Tracks',o.totalTracks],['Playlists',o.totalPlaylists],['Downloads',o.totalDownloads]];
+  el.innerHTML=items.map(([k,v])=>`<div class="list-item"><div style="font-weight:700">${k}</div><div class="pill">${esc(v??0)}</div></div>`).join('');
+}
+function renderDaily(series){
+  const el=$('dailyChart'); el.innerHTML='';
+  const data=(series||[]).slice(-14);
+  if(!data.length){ el.innerHTML='<div class="muted">No activity data yet. Data will appear after users login/open the app.</div>'; return; }
+  const max=Math.max(1,...data.map(d=>Math.max(Number(d.logins||0),Number(d.opens||0))));
+  data.forEach(d=>{
+    const l=Number(d.logins||0), o=Number(d.opens||0);
+    const lh=Math.max(2,Math.round((l/max)*200)), oh=Math.max(2,Math.round((o/max)*200));
+    const label=String(d.day||'').slice(5);
+    el.innerHTML += `<div class="bar-wrap"><div class="bars"><div class="bar login" style="height:${lh}px" title="Logins ${l}"></div><div class="bar open" style="height:${oh}px" title="Opens ${o}"></div></div><div class="bar-label">${esc(label)}</div></div>`;
+  });
+}
+function renderUsers(users){
+  const body=$('usersBody'); body.innerHTML='';
+  $('userCount').textContent = `${users.length} users`;
+  if(!users.length){ body.innerHTML='<tr><td colspan="9" class="muted">No users yet.</td></tr>'; return; }
+  users.forEach(u=>{
+    const tr=document.createElement('tr');
+    tr.style.cursor='pointer';
+    tr.innerHTML = `<td style="font-weight:700">${esc(u.phone)}</td><td><span class="pill">${esc(u.login_method||'phone_otp')}</span></td><td>${esc(u.login_count||0)}</td><td>${esc(u.opens_24h||0)}</td><td>${esc(u.opens_30d||0)}</td><td>${esc(u.opens_365d||0)}</td><td>${esc(u.playlist_count||0)}</td><td>${esc(u.download_count||0)}</td><td class="muted">${esc(fmtDate(u.last_login||u.created_at))}</td>`;
+    tr.onclick=()=>loadUser(u.phone);
+    body.appendChild(tr);
+  });
+}
+async function loadUser(phone){
+  $('userDetail').innerHTML='<span class="muted">Loading...</span>';
+  try{
+    const u=await api('/api/admin/users/'+encodeURIComponent(phone));
+    const playlists=(u.playlists||[]).map(p=>`${esc(p.name)} <span class="muted">(${esc(p.track_count||0)} tracks)</span>`).join('<br>') || '<span class="muted">No playlists</span>';
+    const downloads=(u.downloads||[]).slice(0,8).map(d=>`${esc(d.title)} <span class="muted">- ${esc(d.artist||'')}</span>`).join('<br>') || '<span class="muted">No downloads</span>';
+    $('userDetail').innerHTML = `
+      <div class="kv">
+        <div class="k">Phone</div><div class="v">${esc(u.phone)}</div>
+        <div class="k">Created</div><div class="v">${esc(fmtDate(u.createdAt))}</div>
+        <div class="k">Login method</div><div class="v">${esc(u.loginMethod||'phone_otp')}</div>
+        <div class="k">Logins (total / 24h / 30d / 365d)</div><div class="v">${esc(u.loginCount||0)} / ${esc(u.logins24h||0)} / ${esc(u.logins30d||0)} / ${esc(u.logins365d||0)}</div>
+        <div class="k">Opens (24h / 30d / 365d)</div><div class="v">${esc(u.opens24h||0)} / ${esc(u.opens30d||0)} / ${esc(u.opens365d||0)}</div>
+        <div class="k">Playlists</div><div class="v">${playlists}</div>
+        <div class="k">Downloads</div><div class="v">${downloads}</div>
+      </div>`;
+  }catch(e){ $('userDetail').innerHTML=`<span style="color:#ffd7dc">${esc(e.message)}</span>`; }
+}
+async function load(){
+  const key=getKey();
+  $('keyInput').value = key;
+  if(!key){ setBanner('Enter your admin key to load dashboard data.'); return; }
+  setBanner('Loading dashboard data...');
+  try{
+    const [overview, users] = await Promise.all([api('/api/admin/overview'), api('/api/admin/users')]);
+    $('mUsers').textContent = overview.totalUsers ?? 0;
+    $('mActive').textContent = overview.activeUsers24h ?? 0;
+    $('mOpens24').textContent = overview.opens24h ?? 0;
+    $('mLogins24').textContent = overview.logins24h ?? 0;
+    $('mOpensMore').textContent = `30d: ${overview.opens30d ?? 0} / 365d: ${overview.opens365d ?? 0}`;
+    $('mLoginsMore').textContent = `30d: ${overview.logins30d ?? 0} / 365d: ${overview.logins365d ?? 0}`;
+    renderMethods(overview.loginMethods||[]);
+    renderLibrary(overview);
+    renderDaily(overview.dailySeries30d||[]);
+    renderUsers(users||[]);
+    $('statusText').textContent = 'Connected';
+    setBanner('Dashboard loaded. Showing privacy-safe usage metrics only.');
+  }catch(e){
+    $('statusText').textContent = '';
+    setBanner('Could not load dashboard: ' + e.message + '. Check SAAVAN_ADMIN_KEY on server.', true);
+  }
+}
+$('saveKeyBtn').onclick = ()=>{ const v=$('keyInput').value.trim(); if(!v){setBanner('Enter admin key first.',true);return;} setKey(v); load(); };
+$('refreshBtn').onclick = load;
+$('logoutBtn').onclick = ()=>{ clearKey(); $('keyInput').value=''; $('statusText').textContent=''; setBanner('Admin key cleared from this browser.'); };
+load();
+</script>
+</body>
+</html>

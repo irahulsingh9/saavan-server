@@ -1,5 +1,6 @@
 package com.saavan.server.spring.otp;
 
+import com.saavan.server.spring.admin.AdminService;
 import com.saavan.server.spring.security.AuditService;
 import com.saavan.server.spring.security.TokenService;
 import com.saavan.server.spring.sms.SmsSender;
@@ -44,11 +45,14 @@ class OtpServiceTest {
     @Mock
     private AuditService audit;
 
+    @Mock
+    private AdminService admin;
+
     private OtpService service;
 
     @BeforeEach
     void setUp() {
-        service = new OtpService(jdbc, sms, tokens, audit, HMAC_KEY);
+        service = new OtpService(jdbc, sms, tokens, audit, admin, HMAC_KEY);
     }
 
     @Test

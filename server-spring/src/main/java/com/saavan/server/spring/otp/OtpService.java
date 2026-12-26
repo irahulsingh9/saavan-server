@@ -1,5 +1,6 @@
 package com.saavan.server.spring.otp;
 
+import com.saavan.server.spring.admin.AdminService;
 import com.saavan.server.spring.security.AuditService;
 import com.saavan.server.spring.security.TokenService;
 import com.saavan.server.spring.sms.SmsSender;
@@ -29,14 +30,17 @@ public class OtpService {
     private final SmsSender sms;
     private final TokenService tokens;
     private final AuditService audit;
+    private final AdminService admin;
     private final byte[] hmacKey;
 
     public OtpService(JdbcTemplate jdbc, SmsSender sms, TokenService tokens, AuditService audit,
+                      AdminService admin,
                       @Value("${saavan.otp.hmac-key}") String hmacKey) {
         this.jdbc = jdbc;
         this.sms = sms;
         this.tokens = tokens;
         this.audit = audit;
+        this.admin = admin;
         this.hmacKey = hmacKey.getBytes(StandardCharsets.UTF_8);
     }
 
@@ -101,6 +105,7 @@ public class OtpService {
 
         Map<String, Object> result = tokens.issue(phone);
         audit.log(phone, "otp_verified", null, ip);
+        admin.recordEvent(phone, "login", "phone_otp");
         return result;
     }
 
