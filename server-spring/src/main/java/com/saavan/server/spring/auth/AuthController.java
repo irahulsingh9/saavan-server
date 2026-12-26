@@ -91,6 +91,14 @@ public class AuthController {
         return Map.of("status", "logged out");
     }
 
+    @GetMapping("/me")
+    public Map<String, Object> me(@AuthenticationPrincipal Jwt jwt) {
+        if (jwt == null) {
+            throw new UnauthorizedException("authentication required");
+        }
+        return Map.of("phone", jwt.getSubject(), "status", "active");
+    }
+
     @PostMapping("/logout-all")
     public Map<String, Object> logoutAll(@AuthenticationPrincipal Jwt jwt) {
         if (jwt == null) {
