@@ -1,0 +1,18 @@
+# Local development only. Never activate this profile on a public server.
+# Use with: SPRING_PROFILES_ACTIVE=dev
+spring:
+  datasource:
+    url: jdbc:postgresql://127.0.0.1:5432/saavan
+    username: postgres
+    password: saavanpass
+saavan:
+  media:
+    dir: media
+  security:
+    key-dir: security-keys
+    stream-secret: dev-stream-secret-change-me
+  otp:
+    hmac-key: dev-otp-key-change-me
+logging:
+  level:
+    com.saavan: DEBUG

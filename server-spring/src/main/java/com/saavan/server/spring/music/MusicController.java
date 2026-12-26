@@ -1,13 +1,18 @@
 package com.saavan.server.spring.music;
 
 import com.saavan.server.spring.security.StreamUrlSigner;
+import com.saavan.server.spring.security.UnauthorizedException;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -25,10 +30,27 @@ public class MusicController {
 
     private final TrackService tracks;
     private final StreamUrlSigner signer;
+    private final PlayService plays;
 
-    public MusicController(TrackService tracks, StreamUrlSigner signer) {
+    public MusicController(TrackService tracks, StreamUrlSigner signer, PlayService plays) {
         this.tracks = tracks;
         this.signer = signer;
+        this.plays = plays;
+    }
+
+    @PostMapping("/plays")
+    public Map<String, Object> recordPlay(@RequestBody Map<String, Object> body, @AuthenticationPrincipal Jwt jwt) {
+        if (jwt == null) {
+            throw new UnauthorizedException("authentication required");
+        }
+        Object rawTrack = body == null ? null : body.get("trackId");
+        Object rawSeconds = body == null ? null : body.get("secondsPlayed");
+        if (!(rawTrack instanceof Number) || !(rawSeconds instanceof Number)) {
+            throw new IllegalArgumentException("trackId and secondsPlayed are required numbers");
+        }
+        long trackId = ((Number) rawTrack).longValue();
+        int seconds = ((Number) rawSeconds).intValue();
+        return plays.recordPlay(jwt.getSubject(), trackId, seconds);
     }
 
     @GetMapping("/tracks")

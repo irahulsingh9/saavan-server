@@ -26,7 +26,7 @@ Recovery test: restore one file from backup and confirm it opens. Write down the
 Flow: Internet -> router firewall -> reverse proxy + WAF (HTTPS) -> Spring backend (8081, localhost) -> PostgreSQL (5432, localhost/private network) and private music storage.
 
 - Database and music files live on private storage, never inside the web root.
-- Reverse proxy (for example nginx or IIS ARR with a WAF module; or a dedicated WAF product) terminates TLS 1.2/1.3 and forwards to `127.0.0.1:8081`.
+- Reverse proxy: nginx config is in `deploy/nginx/saavan.conf` (TLS 1.2/1.3, rate limits, 64k body limit, method and attack-pattern blocks, only `/auth/`, `/music/`, `/health`, `/ready` exposed). Set real domain and certificate paths, then set `SAAVAN_TRUST_PROXY=true` on the backend. Alternatively use IIS ARR with a WAF module.
 - WAF rules: block path traversal, SQL-injection patterns, oversized bodies, bad methods. Log blocked requests.
 - Rate limits at the proxy as a second layer (for example 30 requests/minute per IP for auth paths).
 - Default-deny inbound firewall rules on the router and the Windows firewall.
@@ -46,7 +46,9 @@ Flow: Internet -> router firewall -> reverse proxy + WAF (HTTPS) -> Spring backe
 6. Never start the app with postgres superuser credentials in production.
 7. Set production environment variables for the backend:
    `SAAVAN_DB_URL`, `SAAVAN_DB_USER=saavan_app`, `SAAVAN_DB_PASSWORD`, `SAAVAN_JWT_KEY_DIR`, `SAAVAN_OTP_HMAC_KEY`, `SAAVAN_STREAM_SECRET`.
-   Keep `SAAVAN_SMS_SHOW_OTP=false` in production.
+   Keep `SAAVAN_SMS_SHOW_OTP=false` in production. Set `SAAVAN_TRUST_PROXY=true` only when behind the nginx proxy.
+   The base config has no default secrets and will not start without these variables. Local dev uses `SPRING_PROFILES_ACTIVE=dev` instead.
+   Rotate JWT keys with `scripts/security/rotate-jwt-keys.ps1` then restart the backend.
 8. Audit permissions every month: `\dp` and `pg_roles`.
 
 ## 4. Monitoring and alerts (section 10)

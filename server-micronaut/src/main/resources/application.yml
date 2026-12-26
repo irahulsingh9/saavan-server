@@ -2,4 +2,5 @@ micronaut:
   application:
     name: saavan-micronaut
   server:
+    host: 127.0.0.1
     port: 8083

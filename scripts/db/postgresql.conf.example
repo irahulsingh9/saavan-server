@@ -14,3 +14,7 @@ log_connections = on
 log_disconnections = on
 log_statement = 'ddl'
 log_min_duration_statement = 1000
+
+# Point-in-time recovery: archive WAL files to the encrypted backup folder.
+archive_mode = on
+archive_command = 'copy "%p" "C:\\SaavanBackups\\wal\\%f"'

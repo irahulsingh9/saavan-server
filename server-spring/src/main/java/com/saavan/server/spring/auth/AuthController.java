@@ -6,6 +6,7 @@ import com.saavan.server.spring.otp.OtpService;
 import com.saavan.server.spring.security.TokenService;
 import com.saavan.server.spring.security.UnauthorizedException;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
@@ -28,6 +29,10 @@ public class AuthController {
     private final RateLimiter ipRequestLimiter = new RateLimiter(30, WINDOW_MS);
     private final RateLimiter ipVerifyLimiter = new RateLimiter(60, WINDOW_MS);
     private final RateLimiter refreshLimiter = new RateLimiter(60, WINDOW_MS);
+
+    // Set true only behind a trusted reverse proxy that sets X-Forwarded-For.
+    @Value("${saavan.security.trusted-proxy:false}")
+    private boolean trustedProxy = false;
 
     public AuthController(OtpService otpService, TokenService tokenService) {
         this.otpService = otpService;
@@ -95,7 +100,14 @@ public class AuthController {
         return Map.of("revokedSessions", revoked);
     }
 
-    private static String clientIp(HttpServletRequest request) {
-        return request == null ? "unknown" : request.getRemoteAddr();
+    private String clientIp(HttpServletRequest request) {
+        if (request == null) return "unknown";
+        if (trustedProxy) {
+            String forwarded = request.getHeader("X-Forwarded-For");
+            if (forwarded != null && !forwarded.isBlank()) {
+                return forwarded.split(",")[0].trim();
+            }
+        }
+        return request.getRemoteAddr();
     }
 }

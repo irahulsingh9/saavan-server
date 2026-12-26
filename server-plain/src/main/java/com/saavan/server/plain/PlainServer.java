@@ -22,7 +22,8 @@ public class PlainServer {
     public static void main(String[] args) throws Exception {
         OtpService otp = new OtpService();
         int port = 8082;
-        HttpServer server = HttpServer.create(new InetSocketAddress(port), 0);
+        // Reference/dev module: loopback only. Production backend is server-spring behind the reverse proxy.
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0);
         server.setExecutor(Executors.newFixedThreadPool(16));
 
         server.createContext("/health", ex -> respond(ex, 200, "saavan-plain-ok"));

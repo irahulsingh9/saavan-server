@@ -10,17 +10,17 @@ Master matrix for the 17-section security plan. Status meanings:
 |---|---------|--------|------------------|
 | 1 | Project objective | Defined | This folder, `SECURITY_STATUS.md` |
 | 2 | Windows Server infrastructure | Script ready + manual | `scripts/windows/harden-server.ps1`, checklist in `OPERATIONS.md` |
-| 3 | Network architecture | Manual + config snippets | `OPERATIONS.md` (network), `scripts/db/pg_hba.conf.example` |
-| 4 | Java backend security | Done in code (partial) | Spring Security + RS256 JWT, refresh rotation, input checks, rate limits, audit logs, Flyway, size limits. See "Backend notes" |
+| 3 | Network architecture | Config ready + manual | `OPERATIONS.md`, `deploy/nginx/saavan.conf`, `scripts/db/pg_hba.conf.example` |
+| 4 | Java backend security | Done in code | Spring Security + RS256 JWT, key rotation, refresh rotation, input checks, rate limits, audit logs, Flyway, size limits, dependency-check profile. See "Backend notes" |
 | 5 | Self-hosted OTP security | Done in code | `OtpService`, `AuthController`, `ConsoleSmsSender`; tests in `server-spring/src/test` |
 | 6 | PostgreSQL security | Script ready + partial | `scripts/db/roles.sql` (tested locally), `pg_hba.conf.example`, `postgresql.conf.example` |
 | 7 | Android application security | Done in code | `saavan-android` (secure storage, no cleartext in release, R8, signing config) |
-| 8 | Music storage and streaming | Done in code | JWT-protected track list, HMAC signed 5-minute stream URLs, 403 on unsigned/tampered |
+| 8 | Music storage and streaming | Done in code | JWT-protected track list, HMAC signed 5-minute stream URLs, 403 on unsigned/tampered; `POST /music/plays` records plays for analytics |
 | 9 | WAF, DDoS, network attacks | Manual / external | `OPERATIONS.md`; ISP DDoS is external |
 | 10 | Security monitoring and alerting | Manual + audit log | `audit_logs` table, `OPERATIONS.md` |
-| 11 | Backup and disaster recovery | Script ready + manual | `scripts/backup/backup-db.ps1`, `restore-db.ps1`, `OPERATIONS.md` |
+| 11 | Backup and disaster recovery | Script ready + manual | `scripts/backup/backup-db.ps1`, `restore-db.ps1`, `backup-music.ps1`, `OPERATIONS.md` |
 | 12 | Security testing | Partial | Unit/HTTP tests run; penetration test and OWASP ZAP are manual (`TESTING_RELEASE.md`) |
-| 13 | Development and deployment security | Partial | Env secrets, `.gitignore`, docs; CI scanning is manual |
+| 13 | Development and deployment security | Partial | Required env secrets (dev profile separate), `.gitignore`, dependency-check profile; CI scanning still manual |
 | 14 | Incident response | Documented | `INCIDENT_RESPONSE.md` |
 | 15 | Team responsibilities | Documented | `SECURITY_STATUS.md` owners below |
 | 16 | Release approval checklist | Documented | `TESTING_RELEASE.md` |
@@ -42,9 +42,10 @@ Implemented:
 
 Not done or partial:
 - Argon2id password hashing and OWASP Java Encoder: this API has no password login and returns JSON only, so they were not added.
-- JWT key rotation: keys are files and `kid` is set, but automatic multi-key overlap is not built. Rotation = replace key files and restart (old access tokens become invalid within 15 minutes).
-- OWASP Dependency-Check: not wired into the build yet.
-- Plain Java and Micronaut modules do not have JWT or signed streams yet. Treat them as development/reference modules and do not expose them publicly. Production backend = `server-spring`.
+- JWT key rotation: `scripts/security/rotate-jwt-keys.ps1` saves the old public key and removes the current pair; on restart a new RSA pair is generated. The decoder accepts tokens signed by the current key or any `jwt-public-old-*.pem` key, so active tokens survive rotation until they expire (max 15 minutes).
+- OWASP Dependency-Check: Maven profile `security` added. Run `mvn -Psecurity org.owasp:dependency-check-maven:check` before release (not run yet).
+- Play recording: `POST /music/plays` (JWT required) inserts into `listening_history` (`trackId`, `secondsPlayed`), so the Scala analytics report has data.
+- Plain Java and Micronaut modules do not have JWT or signed streams yet. Both now bind to `127.0.0.1` only. Treat them as development/reference modules. Production backend = `server-spring`.
 
 ## Ownership (section 15)
 

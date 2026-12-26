@@ -11,11 +11,14 @@ import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.security.oauth2.jwt.JwtIssuerValidator;
 import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+
+import java.util.List;
 
 @Configuration
 @EnableWebSecurity
@@ -57,7 +60,6 @@ public class SecurityConfig {
 
     @Bean
     public JwtDecoder jwtDecoder(KeyService keys) {
-        NimbusJwtDecoder decoder = NimbusJwtDecoder.withPublicKey(keys.publicKey()).build();
         OAuth2TokenValidator<Jwt> audience = token ->
             token.getAudience() != null && token.getAudience().contains(JwtService.AUDIENCE)
                 ? OAuth2TokenValidatorResult.success()
@@ -67,7 +69,24 @@ public class SecurityConfig {
             new JwtTimestampValidator(),
             new JwtIssuerValidator(JwtService.ISSUER),
             audience);
-        decoder.setJwtValidator(validator);
-        return decoder;
+
+        // Accept tokens signed by the current key or by any rotated old public key.
+        List<JwtDecoder> decoders = keys.allPublicKeys().stream().map(pub -> {
+            NimbusJwtDecoder d = NimbusJwtDecoder.withPublicKey(pub).build();
+            d.setJwtValidator(validator);
+            return (JwtDecoder) d;
+        }).toList();
+
+        return token -> {
+            JwtException last = null;
+            for (JwtDecoder decoder : decoders) {
+                try {
+                    return decoder.decode(token);
+                } catch (JwtException e) {
+                    last = e;
+                }
+            }
+            throw last != null ? last : new JwtException("invalid token");
+        };
     }
 }

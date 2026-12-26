@@ -15,7 +15,9 @@ import java.security.interfaces.RSAPrivateKey;
 import java.security.interfaces.RSAPublicKey;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.security.spec.X509EncodedKeySpec;
+import java.util.ArrayList;
 import java.util.Base64;
+import java.util.List;
 
 @Service
 public class KeyService {
@@ -25,6 +27,7 @@ public class KeyService {
 
     private final RSAPublicKey publicKey;
     private final RSAPrivateKey privateKey;
+    private final List<RSAPublicKey> allPublicKeys;
 
     public KeyService(@Value("${saavan.security.key-dir:security-keys}") String keyDir) {
         Path dir = Path.of(keyDir).toAbsolutePath().normalize();
@@ -49,10 +52,36 @@ public class KeyService {
         } catch (Exception e) {
             throw new IllegalStateException("Cannot load or create JWT keys in " + dir, e);
         }
+
+        // Old public keys stay valid until their access tokens expire (max 15 minutes).
+        List<RSAPublicKey> keys = new ArrayList<>();
+        keys.add(this.publicKey);
+        try (var files = Files.list(dir)) {
+            files.filter(p -> {
+                    String n = p.getFileName().toString();
+                    return n.startsWith("jwt-public-old-") && n.endsWith(".pem");
+                })
+                .sorted()
+                .forEach(p -> {
+                    try {
+                        KeyFactory kf = KeyFactory.getInstance("RSA");
+                        keys.add((RSAPublicKey) kf.generatePublic(new X509EncodedKeySpec(readPem(p))));
+                    } catch (Exception e) {
+                        log.warn("Skipping unreadable old public key {}: {}", p.getFileName(), e.getMessage());
+                    }
+                });
+        } catch (Exception e) {
+            log.warn("Could not list old public keys in {}: {}", dir, e.getMessage());
+        }
+        this.allPublicKeys = List.copyOf(keys);
     }
 
     public RSAPublicKey publicKey() {
         return publicKey;
+    }
+
+    public List<RSAPublicKey> allPublicKeys() {
+        return allPublicKeys;
     }
 
     public RSAPrivateKey privateKey() {

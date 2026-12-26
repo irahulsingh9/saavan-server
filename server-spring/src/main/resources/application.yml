@@ -8,9 +8,9 @@ spring:
   application:
     name: saavan-spring
   datasource:
-    url: ${SAAVAN_DB_URL:jdbc:postgresql://127.0.0.1:5432/saavan}
-    username: ${SAAVAN_DB_USER:postgres}
-    password: ${SAAVAN_DB_PASSWORD:saavanpass}
+    url: ${SAAVAN_DB_URL}
+    username: ${SAAVAN_DB_USER}
+    password: ${SAAVAN_DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
   flyway:
     enabled: true
@@ -27,12 +27,13 @@ management:
 logging:
   level:
     root: INFO
-    com.saavan: DEBUG
+    com.saavan: INFO
 saavan:
   media:
-    dir: media
+    dir: ${SAAVAN_MEDIA_DIR:media}
   security:
-    key-dir: ${SAAVAN_JWT_KEY_DIR:security-keys}
-    stream-secret: ${SAAVAN_STREAM_SECRET:dev-stream-secret-change-me}
+    key-dir: ${SAAVAN_JWT_KEY_DIR}
+    stream-secret: ${SAAVAN_STREAM_SECRET}
+    trusted-proxy: ${SAAVAN_TRUST_PROXY:false}
   otp:
-    hmac-key: ${SAAVAN_OTP_HMAC_KEY:dev-otp-key-change-me}
+    hmac-key: ${SAAVAN_OTP_HMAC_KEY}
