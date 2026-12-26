@@ -1,0 +1,18 @@
+﻿{
+  "name": "Saavan Music Server",
+  "short_name": "Saavan",
+  "description": "Saavan Music Server - self-hosted music server and Android app.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#12113a",
+  "theme_color": "#12113a",
+  "icons": [
+    {
+      "src": "/assets/saavan_icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -2,5 +2,6 @@
 Allow: /
 Disallow: /admin/
 Disallow: /api/
+Disallow: /music/stream/
 
 Sitemap: https://saavan-server.onrender.com/sitemap.xml
