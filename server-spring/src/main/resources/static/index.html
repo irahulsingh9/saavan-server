@@ -5,7 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Saavan — Your music, your server</title>
 <meta name="description" content="Saavan is a free and open-source, self-hosted music platform. Phone OTP login, your own Spring Boot server, zero ads, zero tracking.">
-<meta name="theme-color" content="#0b0b14">
+<meta name="theme-color" content="#0b0b14" id="themeColorMeta">
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('saavan-theme');
+      if (!t) t = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', t);
+    } catch (e) { document.documentElement.setAttribute('data-theme', 'dark'); }
+  })();
+</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237c5cff'/%3E%3Cstop offset='.55' stop-color='%23ff4d8d'/%3E%3Cstop offset='1' stop-color='%23ffb547'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%230b0b14'/%3E%3Cpath d='M40 14v24.5a7.5 7.5 0 1 1-4-6.6V21l-14 3.3V42.5a7.5 7.5 0 1 1-4-6.6V20.2z' fill='url(%23g)'/%3E%3C/svg%3E">
 <style>
   :root {
@@ -395,6 +404,56 @@
   .foot-links { display: flex; flex-wrap: wrap; gap: 22px; }
   .foot-links a:hover { color: #fff; }
 
+  /* theme toggle */
+  .theme-toggle {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--text);
+    display: grid; place-items: center;
+    cursor: pointer;
+    font-size: 16px;
+    line-height: 1;
+    backdrop-filter: blur(8px);
+    transition: background 0.2s ease, transform 0.2s ease;
+  }
+  .theme-toggle:hover { transform: translateY(-2px); background: var(--surface-2); }
+  .theme-icon-light { display: none; }
+  html[data-theme="light"] .theme-icon-dark { display: none; }
+  html[data-theme="light"] .theme-icon-light { display: inline; }
+
+  /* light theme */
+  html[data-theme="light"] {
+    --ink: #f6f5ff;
+    --ink-2: #ffffff;
+    --surface: rgba(0, 0, 0, 0.04);
+    --surface-2: rgba(0, 0, 0, 0.08);
+    --line: rgba(0, 0, 0, 0.1);
+    --text: #1a1730;
+    --muted: #5a5675;
+  }
+  html[data-theme="light"] body { background: var(--ink); color: var(--text); }
+  html[data-theme="light"] header { background: rgba(246, 245, 255, 0.78); border-bottom: 1px solid rgba(0, 0, 0, 0.06); }
+  html[data-theme="light"] .nav-links a:hover { color: #000; }
+  html[data-theme="light"] .nav-cta { background: rgba(0, 0, 0, 0.06); color: var(--text); }
+  html[data-theme="light"] .nav-cta:hover { background: rgba(0, 0, 0, 0.12); }
+  html[data-theme="light"] .btn-ghost { background: rgba(0, 0, 0, 0.05); color: var(--text); }
+  html[data-theme="light"] .btn-ghost:hover { background: rgba(0, 0, 0, 0.1); }
+  html[data-theme="light"] .phone { background: linear-gradient(160deg, #eae8ff, #d8d4f5); border-color: rgba(0, 0, 0, 0.08); box-shadow: 0 40px 90px rgba(80, 60, 160, 0.18), 0 0 0 8px rgba(0, 0, 0, 0.03); }
+  html[data-theme="light"] .screen { background: radial-gradient(120% 70% at 20% 0%, rgba(124, 92, 255, 0.22), transparent 60%), radial-gradient(110% 70% at 100% 100%, rgba(255, 77, 141, 0.18), transparent 62%), #ffffff; border-color: rgba(0, 0, 0, 0.06); }
+  html[data-theme="light"] .screen-top b, html[data-theme="light"] .track h4 { color: #1a1730; }
+  html[data-theme="light"] .float-chip { background: rgba(255, 255, 255, 0.9); color: #1a1730; border-color: rgba(0, 0, 0, 0.08); }
+  html[data-theme="light"] .card, html[data-theme="light"] .feat, html[data-theme="light"] .step, html[data-theme="light"] .chip, html[data-theme="light"] .dev-card { background: #ffffff; border-color: rgba(0, 0, 0, 0.08); }
+  html[data-theme="light"] .card:hover, html[data-theme="light"] .feat:hover { border-color: rgba(124, 92, 255, 0.4); }
+  html[data-theme="light"] .download-card { background: radial-gradient(90% 130% at 0% 0%, rgba(124, 92, 255, 0.18), transparent 60%), radial-gradient(80% 130% at 100% 100%, rgba(255, 77, 141, 0.18), transparent 60%), #f0eeff; border-color: rgba(0, 0, 0, 0.08); }
+  html[data-theme="light"] .dl-box { background: rgba(255, 255, 255, 0.6); border-color: rgba(0, 0, 0, 0.12); }
+  html[data-theme="light"] .orb-1 { background: #c9bfff; opacity: 0.45; }
+  html[data-theme="light"] .orb-2 { background: #ffb0cc; opacity: 0.35; }
+  html[data-theme="light"] .orb-3 { background: #ffd6a0; opacity: 0.3; }
+  html[data-theme="light"] .bg-orb { filter: blur(110px); }
+  html[data-theme="light"] ::selection { background: var(--violet); color: #fff; }
+
   /* responsive */
   @media (max-width: 960px) {
     .hero-grid { grid-template-columns: 1fr; gap: 44px; }
@@ -438,6 +497,10 @@
       <a href="#how">How it works</a>
       <a href="#developer">Developer</a>
     </nav>
+    <button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle light and dark theme" title="Toggle theme">
+      <span class="theme-icon theme-icon-dark" aria-hidden="true">&#9790;</span>
+      <span class="theme-icon theme-icon-light" aria-hidden="true">&#9728;</span>
+    </button>
     <a class="nav-cta" href="#download">Download · Soon</a>
   </div>
 </header>
@@ -705,5 +768,20 @@
     </div>
   </div>
 </footer>
+<script>
+  (function () {
+    var btn = document.getElementById('themeToggle');
+    function apply(t) {
+      document.documentElement.setAttribute('data-theme', t);
+      try { localStorage.setItem('saavan-theme', t); } catch (e) {}
+      var m = document.getElementById('themeColorMeta');
+      if (m) m.setAttribute('content', t === 'light' ? '#f6f5ff' : '#0b0b14');
+    }
+    if (btn) btn.addEventListener('click', function () {
+      var cur = document.documentElement.getAttribute('data-theme') || 'dark';
+      apply(cur === 'light' ? 'dark' : 'light');
+    });
+  })();
+</script>
 </body>
 </html>
