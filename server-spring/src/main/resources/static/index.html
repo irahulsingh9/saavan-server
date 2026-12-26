@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Saavan — Your music, your server</title>
 <meta name="description" content="Saavan is a free and open-source, self-hosted music platform. Phone OTP login, your own Spring Boot server, zero ads, zero tracking.">
-<meta name="theme-color" content="#0b0b14" id="themeColorMeta">
+<meta name="theme-color" content="#12113a" id="themeColorMeta">
 <script>
   (function () {
     try {
@@ -15,21 +15,25 @@
     } catch (e) { document.documentElement.setAttribute('data-theme', 'dark'); }
   })();
 </script>
-<link rel="icon" href="/logo.png">
+<link rel="icon" type="image/png" href="/assets/saavan_icon.png">
+<link rel="apple-touch-icon" href="/assets/saavan_icon.png">
 <style>
   :root {
-    --ink: #0b0b14;
-    --ink-2: #10101d;
-    --surface: rgba(255, 255, 255, 0.045);
-    --surface-2: rgba(255, 255, 255, 0.08);
-    --line: rgba(255, 255, 255, 0.1);
-    --text: #f4f2ff;
-    --muted: #a9a6c2;
-    --violet: #7c5cff;
-    --pink: #ff4d8d;
-    --amber: #ffb547;
-    --mint: #38e0b0;
-    --grad: linear-gradient(115deg, #7c5cff 0%, #ff4d8d 52%, #ffb547 100%);
+    /* Logo palette: mint + deep indigo */
+    --ink: #12113a;
+    --ink-2: #1a1850;
+    --surface: rgba(255, 255, 255, 0.05);
+    --surface-2: rgba(255, 255, 255, 0.09);
+    --line: rgba(255, 255, 255, 0.12);
+    --text: #f3f7ff;
+    --muted: #b7bddb;
+    --violet: #4f7df0;
+    --pink: #2ecf93;
+    --amber: #7ee7c2;
+    --mint: #34d399;
+    --mint-dark: #1fa97a;
+    --indigo: #1e1b4b;
+    --grad: linear-gradient(115deg, #34d399 0%, #4ad6b2 45%, #6aa8ff 100%);
     --radius: 22px;
     --max: 1140px;
   }
@@ -91,9 +95,9 @@
     pointer-events: none;
     z-index: 0;
   }
-  .orb-1 { width: 520px; height: 520px; background: #4b2bd6; top: -180px; left: -140px; }
-  .orb-2 { width: 460px; height: 460px; background: #b0246a; top: 180px; right: -180px; opacity: 0.38; }
-  .orb-3 { width: 420px; height: 420px; background: #b8611c; bottom: -220px; left: 34%; opacity: 0.28; }
+  .orb-1 { width: 520px; height: 520px; background: #1a7a5a; top: -180px; left: -140px; opacity: 0.45; }
+  .orb-2 { width: 460px; height: 460px; background: #2f55b8; top: 180px; right: -180px; opacity: 0.32; }
+  .orb-3 { width: 420px; height: 420px; background: #34d399; bottom: -220px; left: 34%; opacity: 0.16; }
   main, header, footer { position: relative; z-index: 1; }
 
   /* nav */
@@ -106,14 +110,18 @@
     border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   }
   .nav { display: flex; align-items: center; justify-content: space-between; height: 70px; }
-  .brand { display: inline-flex; align-items: center; gap: 11px; font-weight: 800; font-size: 20px; letter-spacing: 0.3px; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; letter-spacing: 0.3px; }
   .brand-mark {
-    width: 36px; height: 36px; border-radius: 11px;
-    background: var(--grad);
+    width: 38px; height: 38px; border-radius: 11px;
+    overflow: hidden;
     display: grid; place-items: center;
-    box-shadow: 0 8px 24px rgba(255, 77, 141, 0.35);
+    box-shadow: 0 8px 24px rgba(52, 211, 153, 0.28);
+    background: #1a1850;
+    flex: 0 0 auto;
   }
-  .brand-mark svg { width: 20px; height: 20px; fill: #fff; }
+  .brand-mark img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .brand-wordmark { height: 30px; width: auto; display: block; }
+  @media (max-width: 560px) { .brand-wordmark { height: 24px; } }
   .nav-links { display: flex; align-items: center; gap: 30px; font-size: 14.5px; color: var(--muted); }
   .nav-links a:hover { color: #fff; }
   .nav-cta {
@@ -154,10 +162,10 @@
   .btn-primary {
     background: var(--grad);
     color: #fff;
-    box-shadow: 0 14px 34px rgba(255, 77, 141, 0.32);
+    box-shadow: 0 14px 34px rgba(52, 211, 153, 0.28);
     position: relative;
   }
-  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 18px 40px rgba(255, 77, 141, 0.44); }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 18px 40px rgba(52, 211, 153, 0.40); }
   .btn-ghost {
     background: rgba(255, 255, 255, 0.06);
     border-color: var(--line);
@@ -195,8 +203,8 @@
     height: 100%;
     border-radius: 32px;
     background:
-      radial-gradient(120% 70% at 20% 0%, rgba(124, 92, 255, 0.4), transparent 60%),
-      radial-gradient(110% 70% at 100% 100%, rgba(255, 77, 141, 0.35), transparent 62%),
+      radial-gradient(120% 70% at 20% 0%, rgba(52, 211, 153, 0.28), transparent 60%),
+      radial-gradient(110% 70% at 100% 100%, rgba(79, 125, 240, 0.30), transparent 62%),
       #12121f;
     border: 1px solid rgba(255, 255, 255, 0.07);
     padding: 22px 18px;
@@ -212,8 +220,8 @@
     border-radius: 24px;
     background:
       radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.5), transparent 42%),
-      linear-gradient(140deg, #7c5cff, #ff4d8d 55%, #ffb547);
-    box-shadow: 0 22px 44px rgba(124, 92, 255, 0.35);
+      linear-gradient(140deg, #1e1b4b, #2a6f8a 45%, #34d399);
+    box-shadow: 0 22px 44px rgba(52, 211, 153, 0.25);
     display: grid;
     place-items: center;
   }
@@ -227,7 +235,7 @@
   .controls { margin-top: 18px; display: flex; align-items: center; justify-content: center; gap: 22px; }
   .ctrl { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, 0.07); }
   .ctrl svg { width: 14px; height: 14px; fill: #fff; }
-  .ctrl.play { width: 52px; height: 52px; background: var(--grad); box-shadow: 0 10px 24px rgba(255, 77, 141, 0.45); }
+  .ctrl.play { width: 52px; height: 52px; background: var(--grad); box-shadow: 0 10px 24px rgba(52, 211, 153, 0.40); }
   .ctrl.play svg { width: 18px; height: 18px; }
   .screen-foot { margin-top: auto; display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted); padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
 
@@ -294,13 +302,13 @@
     border: 1px solid var(--line);
     transition: transform 0.25s ease, border-color 0.25s ease;
   }
-  .feat:hover { transform: translateY(-3px); border-color: rgba(124, 92, 255, 0.45); }
+  .feat:hover { transform: translateY(-3px); border-color: rgba(52, 211, 153, 0.45); }
   .feat-ico {
     flex: 0 0 auto;
     width: 38px; height: 38px;
     border-radius: 11px;
     display: grid; place-items: center;
-    background: linear-gradient(140deg, rgba(124, 92, 255, 0.28), rgba(255, 77, 141, 0.22));
+    background: linear-gradient(140deg, rgba(52, 211, 153, 0.20), rgba(79, 125, 240, 0.20));
     border: 1px solid var(--line);
   }
   .feat-ico svg { width: 18px; height: 18px; fill: #fff; }
@@ -318,7 +326,7 @@
     vertical-align: middle;
   }
   .tag-now { background: rgba(56, 224, 176, 0.14); color: var(--mint); border: 1px solid rgba(56, 224, 176, 0.35); }
-  .tag-soon { background: rgba(255, 181, 71, 0.13); color: var(--amber); border: 1px solid rgba(255, 181, 71, 0.35); }
+  .tag-soon { background: rgba(52, 211, 153, 0.12); color: var(--mint); border: 1px solid rgba(52, 211, 153, 0.28); }
 
   /* steps */
   .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; counter-reset: step; }
@@ -350,8 +358,8 @@
     border-radius: 30px;
     padding: 54px 44px;
     background:
-      radial-gradient(90% 130% at 0% 0%, rgba(124, 92, 255, 0.35), transparent 60%),
-      radial-gradient(80% 130% at 100% 100%, rgba(255, 77, 141, 0.35), transparent 60%),
+      radial-gradient(90% 130% at 0% 0%, rgba(52, 211, 153, 0.25), transparent 60%),
+      radial-gradient(80% 130% at 100% 100%, rgba(79, 125, 240, 0.25), transparent 60%),
       #14142a;
     border: 1px solid rgba(255, 255, 255, 0.12);
     display: grid;
@@ -390,7 +398,7 @@
     background: var(--grad);
     display: grid; place-items: center;
     font-size: 30px; font-weight: 800; color: #fff;
-    box-shadow: 0 16px 36px rgba(124, 92, 255, 0.4);
+    box-shadow: 0 16px 36px rgba(52, 211, 153, 0.25);
   }
   .dev-meta { flex: 1 1 260px; }
   .dev-meta h3 { font-size: 22px; font-weight: 800; }
@@ -425,7 +433,7 @@
 
   /* light theme */
   html[data-theme="light"] {
-    --ink: #f6f5ff;
+    --ink: #eefaf6;
     --ink-2: #ffffff;
     --surface: rgba(0, 0, 0, 0.04);
     --surface-2: rgba(0, 0, 0, 0.08);
@@ -441,16 +449,16 @@
   html[data-theme="light"] .btn-ghost { background: rgba(0, 0, 0, 0.05); color: var(--text); }
   html[data-theme="light"] .btn-ghost:hover { background: rgba(0, 0, 0, 0.1); }
   html[data-theme="light"] .phone { background: linear-gradient(160deg, #eae8ff, #d8d4f5); border-color: rgba(0, 0, 0, 0.08); box-shadow: 0 40px 90px rgba(80, 60, 160, 0.18), 0 0 0 8px rgba(0, 0, 0, 0.03); }
-  html[data-theme="light"] .screen { background: radial-gradient(120% 70% at 20% 0%, rgba(124, 92, 255, 0.22), transparent 60%), radial-gradient(110% 70% at 100% 100%, rgba(255, 77, 141, 0.18), transparent 62%), #ffffff; border-color: rgba(0, 0, 0, 0.06); }
+  html[data-theme="light"] .screen { background: radial-gradient(120% 70% at 20% 0%, rgba(52, 211, 153, 0.18), transparent 60%), radial-gradient(110% 70% at 100% 100%, rgba(79, 125, 240, 0.14), transparent 62%), #ffffff; border-color: rgba(0, 0, 0, 0.06); }
   html[data-theme="light"] .screen-top b, html[data-theme="light"] .track h4 { color: #1a1730; }
   html[data-theme="light"] .float-chip { background: rgba(255, 255, 255, 0.9); color: #1a1730; border-color: rgba(0, 0, 0, 0.08); }
   html[data-theme="light"] .card, html[data-theme="light"] .feat, html[data-theme="light"] .step, html[data-theme="light"] .chip, html[data-theme="light"] .dev-card { background: #ffffff; border-color: rgba(0, 0, 0, 0.08); }
-  html[data-theme="light"] .card:hover, html[data-theme="light"] .feat:hover { border-color: rgba(124, 92, 255, 0.4); }
-  html[data-theme="light"] .download-card { background: radial-gradient(90% 130% at 0% 0%, rgba(124, 92, 255, 0.18), transparent 60%), radial-gradient(80% 130% at 100% 100%, rgba(255, 77, 141, 0.18), transparent 60%), #f0eeff; border-color: rgba(0, 0, 0, 0.08); }
+  html[data-theme="light"] .card:hover, html[data-theme="light"] .feat:hover { border-color: rgba(52, 211, 153, 0.45); }
+  html[data-theme="light"] .download-card { background: radial-gradient(90% 130% at 0% 0%, rgba(52, 211, 153, 0.16), transparent 60%), radial-gradient(80% 130% at 100% 100%, rgba(79, 125, 240, 0.14), transparent 60%), #eff8f5; border-color: rgba(0, 0, 0, 0.08); }
   html[data-theme="light"] .dl-box { background: rgba(255, 255, 255, 0.6); border-color: rgba(0, 0, 0, 0.12); }
-  html[data-theme="light"] .orb-1 { background: #c9bfff; opacity: 0.45; }
-  html[data-theme="light"] .orb-2 { background: #ffb0cc; opacity: 0.35; }
-  html[data-theme="light"] .orb-3 { background: #ffd6a0; opacity: 0.3; }
+  html[data-theme="light"] .orb-1 { background: #bfeee0; opacity: 0.55; }
+  html[data-theme="light"] .orb-2 { background: #c9d8ff; opacity: 0.45; }
+  html[data-theme="light"] .orb-3 { background: #d7f7ea; opacity: 0.45; }
   html[data-theme="light"] .bg-orb { filter: blur(110px); }
   html[data-theme="light"] ::selection { background: var(--violet); color: #fff; }
 
@@ -485,11 +493,11 @@
 
 <header>
   <div class="wrap nav">
-    <a class="brand" href="#top">
-      <span class="brand-mark" aria-hidden="true" style="background:none;padding:0;overflow:hidden;">
-        <img src="/logo.png" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:11px;">
+    <a class="brand" href="#top" aria-label="Saavan home">
+      <span class="brand-mark" aria-hidden="true">
+        <img src="/assets/saavan_icon.png" alt="">
       </span>
-      Saavan
+      <img class="brand-wordmark" src="/assets/saavan_logo_name.png" alt="Saavan">
     </a>
     <nav class="nav-links" aria-label="Main">
       <a href="#about">About</a>
@@ -775,7 +783,7 @@
       document.documentElement.setAttribute('data-theme', t);
       try { localStorage.setItem('saavan-theme', t); } catch (e) {}
       var m = document.getElementById('themeColorMeta');
-      if (m) m.setAttribute('content', t === 'light' ? '#f6f5ff' : '#0b0b14');
+      if (m) m.setAttribute('content', t === 'light' ? '#eefaf6' : '#12113a');
     }
     if (btn) btn.addEventListener('click', function () {
       var cur = document.documentElement.getAttribute('data-theme') || 'dark';
