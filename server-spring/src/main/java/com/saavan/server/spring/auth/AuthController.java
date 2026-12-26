@@ -24,6 +24,7 @@ public class AuthController {
 
     private final OtpService otpService;
     private final TokenService tokenService;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
     private final RateLimiter requestLimiter = new RateLimiter(5, WINDOW_MS);
     private final RateLimiter verifyLimiter = new RateLimiter(10, WINDOW_MS);
     private final RateLimiter ipRequestLimiter = new RateLimiter(30, WINDOW_MS);
@@ -34,9 +35,10 @@ public class AuthController {
     @Value("${saavan.security.trusted-proxy:false}")
     private boolean trustedProxy = false;
 
-    public AuthController(OtpService otpService, TokenService tokenService) {
+    public AuthController(OtpService otpService, TokenService tokenService, org.springframework.jdbc.core.JdbcTemplate jdbc) {
         this.otpService = otpService;
         this.tokenService = tokenService;
+        this.jdbc = jdbc;
     }
 
     @PostMapping("/otp/request")
@@ -97,6 +99,31 @@ public class AuthController {
             throw new UnauthorizedException("authentication required");
         }
         return Map.of("phone", jwt.getSubject(), "status", "active");
+    }
+
+    @PutMapping("/profile")
+    public Map<String, Object> updateProfile(@RequestBody Map<String, String> body, @AuthenticationPrincipal Jwt jwt) {
+        if (jwt == null) throw new UnauthorizedException("authentication required");
+        String phone = jwt.getSubject();
+        String name = body == null ? null : body.get("name");
+        // Store profile info in app_events as a simple approach
+        jdbc.update("INSERT INTO app_events (phone, event_type, method) VALUES (?,?,?)",
+            phone, "profile_update", name == null ? "" : name);
+        return Map.of("updated", true, "phone", phone);
+    }
+
+    @DeleteMapping("/account")
+    public Map<String, Object> deleteAccount(@AuthenticationPrincipal Jwt jwt) {
+        if (jwt == null) throw new UnauthorizedException("authentication required");
+        String phone = jwt.getSubject();
+        // Delete user data
+        jdbc.update("DELETE FROM listening_history WHERE phone = ?", phone);
+        jdbc.update("DELETE FROM app_events WHERE phone = ?", phone);
+        jdbc.update("DELETE FROM downloads WHERE phone = ?", phone);
+        jdbc.update("DELETE FROM playlists WHERE phone = ?", phone);
+        jdbc.update("DELETE FROM users WHERE phone = ?", phone);
+        tokenService.revokeAllForPhone(phone);
+        return Map.of("deleted", true);
     }
 
     @PostMapping("/logout-all")

@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.io.IOException;
@@ -36,11 +37,13 @@ public class MusicController {
     private final TrackService tracks;
     private final StreamUrlSigner signer;
     private final PlayService plays;
+    private final JdbcTemplate jdbc;
 
-    public MusicController(TrackService tracks, StreamUrlSigner signer, PlayService plays) {
+    public MusicController(TrackService tracks, StreamUrlSigner signer, PlayService plays, org.springframework.jdbc.core.JdbcTemplate jdbc) {
         this.tracks = tracks;
         this.signer = signer;
         this.plays = plays;
+        this.jdbc = jdbc;
     }
 
     @PostMapping("/plays")
@@ -61,6 +64,21 @@ public class MusicController {
     @GetMapping("/tracks")
     public List<Map<String, Object>> listTracks() {
         return tracks.listTracks().stream().map(t -> {
+            Map<String, Object> m = toJson(t);
+            m.put("streamUrl", signedUrl(t.id()));
+            return m;
+        }).toList();
+    }
+
+    @GetMapping("/search")
+    public List<Map<String, Object>> search(@RequestParam(name = "q", defaultValue = "") String query) {
+        String pattern = "%" + query.toLowerCase() + "%";
+        List<Track> results = jdbc.query(
+            "SELECT id, title, artist, album, duration_seconds, file_name FROM tracks WHERE LOWER(title) LIKE ? OR LOWER(artist) LIKE ? OR LOWER(album) LIKE ?",
+            (rs, rowNum) -> new Track(rs.getLong("id"), rs.getString("title"), rs.getString("artist"),
+                rs.getString("album"), rs.getInt("duration_seconds"), rs.getString("file_name")),
+            pattern, pattern, pattern);
+        return results.stream().map(t -> {
             Map<String, Object> m = toJson(t);
             m.put("streamUrl", signedUrl(t.id()));
             return m;
