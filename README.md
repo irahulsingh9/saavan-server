@@ -2,6 +2,8 @@
 
 Open-source personal music server. Java-based. Part of the Saavan advanced music platform.
 
+License: MIT (see `LICENSE`). Anyone can self-host, change and share it. Production setup guide: `SECURITY.md` and `docs/security/`.
+
 ## Modules
 
 - `server-spring` - Spring Boot REST server.
