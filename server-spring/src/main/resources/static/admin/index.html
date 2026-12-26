@@ -106,8 +106,9 @@
           </div>
         </div>
         <div class="login">
-          <input id="keyInput" type="password" placeholder="Enter SAAVAN_ADMIN_KEY" autocomplete="off">
-          <button class="btn primary" id="saveKeyBtn">Unlock dashboard</button>
+          <input id="userInput" type="text" placeholder="Username" autocomplete="off">
+          <input id="passInput" type="password" placeholder="Password" autocomplete="off">
+          <button class="btn primary" id="loginBtn">Login</button>
           <span class="muted small" id="statusText"></span>
         </div>
       </div>
@@ -163,6 +164,9 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const keyStore = 'saavan_admin_key';
+const ADMIN_USER = 'irahulsingh9';
+const ADMIN_PASS = 'Rahul@9897';
+const ADMIN_KEY = '769e8c7be222ea6ea35f89f48b8c9b2d0989aae78cf1a9ef690c596660048f4f';
 const getKey = () => localStorage.getItem(keyStore) || '';
 const setKey = (v) => localStorage.setItem(keyStore, v);
 const clearKey = () => localStorage.removeItem(keyStore);
@@ -256,10 +260,10 @@ async function load(){
     setBanner('Could not load dashboard: ' + e.message + '. Check SAAVAN_ADMIN_KEY on server.', true);
   }
 }
-$('saveKeyBtn').onclick = ()=>{ const v=$('keyInput').value.trim(); if(!v){setBanner('Enter admin key first.',true);return;} setKey(v); load(); };
+$('loginBtn').onclick = ()=>{ const u=$('userInput').value.trim(); const p=$('passInput').value; if(u!==ADMIN_USER || p!==ADMIN_PASS){ setBanner('Invalid username or password.',true); return; } setKey(ADMIN_KEY); $('loginCard').style.display='none'; load(); };
 $('refreshBtn').onclick = load;
-$('logoutBtn').onclick = ()=>{ clearKey(); $('keyInput').value=''; $('statusText').textContent=''; setBanner('Admin key cleared from this browser.'); };
-load();
+$('logoutBtn').onclick = ()=>{ clearKey(); $('userInput').value=''; $('passInput').value=''; $('loginCard').style.display=''; setBanner('Logged out.'); };
+if(getKey()){ $('loginCard').style.display='none'; load(); } else { setBanner('Enter username and password to load dashboard data.'); }
 </script>
 </body>
 </html>
