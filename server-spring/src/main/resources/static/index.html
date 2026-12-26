@@ -927,5 +927,49 @@
     });
   })();
 </script>
+<!-- Virtual Assistant Widget -->
+<div id="chatFab" style="position:fixed;bottom:24px;right:24px;width:56px;height:56px;border-radius:50%;background:linear-gradient(115deg,#34d399,#4f7df0);display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 24px rgba(52,211,153,0.4);z-index:100;font-size:24px;">💬</div>
+<div id="chatPanel" style="position:fixed;bottom:90px;right:24px;width:360px;max-height:480px;border-radius:16px;background:#1a1a3a;border:1px solid rgba(255,255,255,0.15);box-shadow:0 20px 60px rgba(0,0,0,0.5);display:none;flex-direction:column;z-index:100;overflow:hidden;">
+  <div style="padding:12px 16px;background:rgba(255,255,255,0.08);font-weight:700;font-size:14px;display:flex;justify-content:space-between;align-items:center;">
+    <span>Saavan Assistant</span>
+    <span id="chatClose" style="cursor:pointer;font-size:18px;">✕</span>
+  </div>
+  <div id="chatMessages" style="flex:1;overflow-y:auto;padding:12px;min-height:200px;max-height:320px;"></div>
+  <div style="display:flex;padding:8px;border-top:1px solid rgba(255,255,255,0.1);">
+    <input id="chatInput" type="text" placeholder="Message..." style="flex:1;padding:8px 12px;border-radius:999px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:#fff;font-size:14px;">
+    <button id="chatSend" style="margin-left:8px;padding:8px 16px;border-radius:999px;border:none;background:#34d399;color:#000;font-weight:700;cursor:pointer;">Send</button>
+  </div>
+</div>
+<script>
+(function(){
+  var fab=document.getElementById('chatFab');
+  var panel=document.getElementById('chatPanel');
+  var close=document.getElementById('chatClose');
+  var msgs=document.getElementById('chatMessages');
+  var input=document.getElementById('chatInput');
+  var send=document.getElementById('chatSend');
+  function addMsg(text,isBot){
+    var d=document.createElement('div');
+    d.style.cssText='margin:6px 0;padding:8px 12px;border-radius:12px;font-size:13px;max-width:85%;'+(isBot?'background:rgba(255,255,255,0.08);align-self:flex-start;':'background:#34d399;color:#000;align-self:flex-end;margin-left:auto;');
+    d.textContent=text;
+    msgs.appendChild(d);
+    msgs.scrollTop=msgs.scrollHeight;
+  }
+  fab.onclick=function(){panel.style.display=panel.style.display==='flex'?'none':'flex';panel.style.flexDirection='column';if(panel.style.display==='flex'&&msgs.children.length===0){addMsg('Hi! I\'m Saavan\'s virtual assistant. How can I help?',true);}};
+  close.onclick=function(){panel.style.display='none';};
+  function sendMsg(){
+    var t=input.value.trim();
+    if(!t)return;
+    addMsg(t,false);
+    input.value='';
+    fetch('/api/assistant/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:t})})
+      .then(function(r){return r.json();})
+      .then(function(d){addMsg(d.reply||'Sorry, try again.',true);})
+      .catch(function(){addMsg('Connection error. Try again.',true);});
+  }
+  send.onclick=sendMsg;
+  input.onkeypress=function(e){if(e.key==='Enter')sendMsg();};
+})();
+</script>
 </body>
 </html>
