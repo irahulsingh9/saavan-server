@@ -39,7 +39,7 @@ public class SecurityConfig {
             .logout(l -> l.disable())
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a -> a
-                .requestMatchers("/", "/index.html", "/logo.png", "/assets/**", "/downloads/**", "/robots.txt", "/sitemap.xml", "/site.webmanifest", "/admin", "/admin/", "/admin/**", "/api/admin/**", "/api/assistant/**", "/auth/**", "/health", "/ready", "/music/stream/**").permitAll()
+                .requestMatchers("/", "/index.html", "/app.html", "/logo.png", "/assets/**", "/downloads/**", "/robots.txt", "/sitemap.xml", "/site.webmanifest", "/admin", "/admin/", "/admin/**", "/api/admin/**", "/api/assistant/**", "/auth/**", "/health", "/ready", "/music/stream/**").permitAll()
                 .anyRequest().authenticated())
             .oauth2ResourceServer(o -> o
                 .jwt(j -> j.decoder(jwtDecoder))
