@@ -10,23 +10,42 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 public class OtpService {
-    private final String jdbcUrl = "jdbc:postgresql://127.0.0.1:5432/saavan";
-    private final String user = "postgres";
-    private final String pass = "saavanpass";
+    @FunctionalInterface
+    interface ConnectionOpener {
+        Connection open() throws SQLException;
+    }
 
-    private Connection conn() throws SQLException {
+    private static final String JDBC_URL = "jdbc:postgresql://127.0.0.1:5432/saavan";
+    private static final String USER = "postgres";
+    private static final String PASS = "saavanpass";
+
+    private final ConnectionOpener connectionOpener;
+
+    public OtpService() {
+        this(OtpService::openConnection);
+    }
+
+    OtpService(ConnectionOpener connectionOpener) {
+        this.connectionOpener = connectionOpener;
+    }
+
+    private static Connection openConnection() throws SQLException {
         try { Class.forName("org.postgresql.Driver"); } catch (ClassNotFoundException e) { throw new SQLException("postgres driver not found", e); }
         SQLException last = null;
         for (int i = 0; i < 5; i++) {
             try {
                 DriverManager.setLoginTimeout(5);
-                return DriverManager.getConnection(jdbcUrl, user, pass);
+                return DriverManager.getConnection(JDBC_URL, USER, PASS);
             } catch (SQLException e) {
                 last = e;
                 try { Thread.sleep(200L * (i + 1)); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); break; }
             }
         }
         throw last;
+    }
+
+    private Connection conn() throws SQLException {
+        return connectionOpener.open();
     }
 
     private SmsSender sender() {
