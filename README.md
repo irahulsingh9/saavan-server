@@ -43,6 +43,14 @@ The table is seeded with 3 demo tracks. On startup, the server writes small WAV 
 
 For phones on mobile data, without a domain, run the free Cloudflare quick tunnel on the server PC:
 
+Daily one-command start (starts the server in a new window and then the tunnel):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run/start-saavan.ps1
+```
+
+Tunnel only (server already running):
+
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run/start-free-tunnel.ps1
 ```
