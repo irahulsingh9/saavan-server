@@ -1,4 +1,4 @@
-﻿-- Minimal analytics for admin dashboard. No extra personal data.
+-- Minimal analytics for admin dashboard. No extra personal data.
 
 CREATE TABLE IF NOT EXISTS app_events (
     id BIGSERIAL PRIMARY KEY,

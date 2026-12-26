@@ -34,6 +34,8 @@ services:
         generateValue: true
       - key: SAAVAN_OTP_HMAC_KEY
         generateValue: true
+      - key: SAAVAN_ADMIN_KEY
+        sync: false
       - key: SAAVAN_SMS_SHOW_OTP
         value: "false"
       - key: SAAVAN_TRUST_PROXY
