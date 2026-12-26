@@ -71,3 +71,60 @@ Render free plan limits:
 
 After deploy, put the `https://....onrender.com` link into `app-config.json` in the `saavan-android` repo so the app shows it to all users.
 
+
+## Description
+
+Saavan Music is a free, open-source, self-hosted music platform. You run the server on your own computer or host, and the Android app plays music from it. No third-party auth, no paid domain, no vendor lock-in. The server is written in Java (Spring Boot, plain Java, Micronaut variants) with PostgreSQL for storage and Scala for analytics.
+
+Permanent public link for all users: https://saavan-server.onrender.com
+
+## Features
+
+Live now:
+- Phone + OTP login (self-hosted OTP, no third-party SMS gateway).
+- JWT access tokens (15 min) with automatic refresh and token-family revocation on logout.
+- Music track list and audio streaming with HTTP Range support (206).
+- Signed stream URLs and HMAC-based OTP.
+- PostgreSQL storage with Flyway migrations.
+- Scala 3 analytics report over listening history.
+- Free Cloudflare quick tunnel and permanent Render hosting (no domain needed).
+- Android app: encrypted token storage (AES-256-GCM, Android Keystore), server link box, About dialog.
+
+Coming soon:
+- Full player (play/pause/seek/queue).
+- Library, playlists, search.
+- Download for offline playback.
+- Real SMS sender for public users (needs your own gateway account).
+- C++ audio core and Python data pipelines.
+
+## FAQ
+
+Q: Do I need a domain?
+A: No. Use the free Cloudflare quick tunnel or the free Render link.
+
+Q: Is it free?
+A: Yes. The code is open source and self-hosted. Hosting can be free on Render.
+
+Q: Where do users get the app?
+A: From the GitHub Releases page of the Android repo (APK). Install unknown apps must be allowed.
+
+Q: How do users set the server link?
+A: The app reads a shared default from a public config file on first run. Users can also type their own link in the Server link box.
+
+Q: Is my data sent to any third party?
+A: No. Everything runs on your own server and database.
+
+Q: Which licenses apply?
+A: The project ships multiple open-source licenses under the licenses/ folder. The primary license is MIT.
+
+## Developer
+
+Developer: Rahul Singh
+GitHub: https://github.com/irahulsingh9
+
+## Licenses
+
+This repository includes the following open-source licenses under licenses/:
+AGPL-3.0, Apache-2.0, BSD-2-Clause, BSD-3-Clause, BSL-1.0, CC0-1.0, EPL-2.0, GPL-2.0, GPL-3.0, LGPL-2.1, LGPL-3.0, MIT, MPL-2.0, Unlicense.
+
+Primary license: MIT (see LICENSE).
