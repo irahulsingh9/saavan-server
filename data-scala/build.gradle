@@ -1,0 +1,36 @@
+plugins {
+    id 'scala'
+    id 'application'
+}
+
+group = 'com.saavan'
+version = '0.1.0-SNAPSHOT'
+
+java { sourceCompatibility = '17' }
+
+repositories { mavenCentral() }
+
+dependencies {
+    implementation 'org.scala-lang:scala3-library_3:3.10.1'
+    implementation 'org.postgresql:postgresql:42.7.3'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testImplementation 'org.mockito:mockito-core:5.11.0'
+}
+
+application {
+    mainClass = 'com.saavan.data.Main'
+}
+
+// Gradle 8.10 passes java-output-version 8 by default, which Scala 3.10 rejects.
+// Setting the flag explicitly replaces Gradle's automatic target flag.
+tasks.named('compileScala') {
+    scalaCompileOptions.additionalParameters = ['-release:17']
+}
+
+tasks.named('compileTestScala') {
+    scalaCompileOptions.additionalParameters = ['-release:17']
+}
+
+test {
+    useJUnitPlatform()
+}

@@ -40,3 +40,13 @@ INSERT INTO tracks (id, title, artist, album, duration_seconds, file_name) VALUE
     (3, 'Night Drone', 'Saavan', 'Demo Sessions', 2, 'sample-3.wav')
 ON CONFLICT (id) DO NOTHING;
 SELECT setval('tracks_id_seq', GREATEST((SELECT COALESCE(MAX(id), 1) FROM tracks), 1));
+
+CREATE TABLE IF NOT EXISTS listening_history (
+    id BIGSERIAL PRIMARY KEY,
+    phone VARCHAR(20) NOT NULL,
+    track_id BIGINT NOT NULL REFERENCES tracks(id),
+    played_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    seconds_played INT NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_listening_history_track ON listening_history(track_id);
+CREATE INDEX IF NOT EXISTS idx_listening_history_played_at ON listening_history(played_at);

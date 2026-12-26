@@ -9,7 +9,7 @@ Open-source personal music server. Java-based. Part of the Saavan advanced music
 - `server-micronaut` - Micronaut REST server.
 - `core-cpp` - Shared C++ core (audio/processing). Planned.
 - `data-python` - Data pipelines (Python). Planned.
-- `data-scala` - Data analytics (Scala). Planned.
+- `data-scala` - Listening analytics in Scala 3. Reads `listening_history` and prints a JSON report. See `data-scala/README.md`.
 
 ## Build
 
