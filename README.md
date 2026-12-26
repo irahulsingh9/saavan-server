@@ -127,4 +127,4 @@ GitHub: https://github.com/irahulsingh9
 This repository includes the following open-source licenses under licenses/:
 AGPL-3.0, Apache-2.0, BSD-2-Clause, BSD-3-Clause, BSL-1.0, CC0-1.0, EPL-2.0, GPL-2.0, GPL-3.0, LGPL-2.1, LGPL-3.0, MIT, MPL-2.0, Unlicense.
 
-Primary license: MIT (see LICENSE).
+All licenses are primary: you may choose any one of them (see LICENSE and licenses/).
