@@ -39,7 +39,7 @@ public class SecurityConfig {
             .logout(l -> l.disable())
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a -> a
-                .requestMatchers("/auth/**", "/health", "/ready", "/music/stream/**").permitAll()
+                .requestMatchers("/", "/index.html", "/auth/**", "/health", "/ready", "/music/stream/**").permitAll()
                 .anyRequest().authenticated())
             .oauth2ResourceServer(o -> o
                 .jwt(j -> j.decoder(jwtDecoder))
@@ -54,7 +54,8 @@ public class SecurityConfig {
             .headers(h -> h
                 .frameOptions(f -> f.deny())
                 .httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true).maxAgeInSeconds(31536000))
-                .contentSecurityPolicy(c -> c.policyDirectives("default-src 'none'; frame-ancestors 'none'")));
+                .contentSecurityPolicy(c -> c.policyDirectives(
+                    "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")));
         return http.build();
     }
 

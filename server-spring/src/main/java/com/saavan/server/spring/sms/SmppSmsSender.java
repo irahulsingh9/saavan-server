@@ -50,7 +50,7 @@ public class SmppSmsSender implements SmsSender {
             out.write(unbind); out.flush();
             try { readPdu(in); } catch (Exception ignored) {}
         } catch (Exception e) {
-            System.err.println("SMPP send failed (" + e.getMessage() + "); falling back to console.");
+            System.err.println("SMPP send failed; falling back to console sender.");
             new ConsoleSmsSender().send(phone, message);
         }
     }

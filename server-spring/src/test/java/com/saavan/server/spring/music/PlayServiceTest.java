@@ -39,13 +39,12 @@ class PlayServiceTest {
     @Test
     void recordsPlayForExistingTrack() {
         when(tracks.findTrack(1L)).thenReturn(Optional.of(sampleTrack()));
-        when(jdbc.update(anyString(), any(Object[].class))).thenReturn(1);
-        when(jdbc.queryForObject(anyString(), eq(Long.class), any(Object[].class))).thenReturn(9L);
+        when(jdbc.queryForObject(startsWith("INSERT INTO listening_history"), eq(Long.class), any(Object[].class))).thenReturn(9L);
 
         Map<String, Object> result = service.recordPlay(PHONE, 1L, 2);
 
         assertEquals(Map.of("recorded", true, "playId", 9L), result);
-        verify(jdbc).update(startsWith("INSERT INTO listening_history"), eq(PHONE), eq(1L), eq(2));
+        verify(jdbc).queryForObject(startsWith("INSERT INTO listening_history"), eq(Long.class), eq(PHONE), eq(1L), eq(2));
     }
 
     @Test

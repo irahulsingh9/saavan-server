@@ -2,6 +2,7 @@ package com.saavan.server.spring.security;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -30,6 +31,7 @@ public class TokenService {
         this.audit = audit;
     }
 
+    @Transactional
     public Map<String, Object> issue(String phone) {
         String refresh = newRefreshToken();
         UUID family = UUID.randomUUID();
@@ -37,6 +39,7 @@ public class TokenService {
         return tokenResponse(phone, refresh);
     }
 
+    @Transactional
     public Map<String, Object> refresh(String rawToken) {
         String hash = sha256(rawToken);
         List<Map<String, Object>> rows = jdbc.queryForList(
@@ -67,6 +70,7 @@ public class TokenService {
         return tokenResponse(phone, next);
     }
 
+    @Transactional
     public void revokeFamilyByToken(String rawToken) {
         String hash = sha256(rawToken);
         List<Map<String, Object>> rows = jdbc.queryForList(
@@ -80,6 +84,7 @@ public class TokenService {
         audit.log(phone == null ? null : phone.toString(), "logout", null, null);
     }
 
+    @Transactional
     public int revokeAllForPhone(String phone) {
         int revoked = jdbc.update(
             "UPDATE refresh_tokens SET revoked = TRUE, revoked_reason = ? WHERE phone = ? AND revoked = FALSE",

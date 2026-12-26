@@ -54,13 +54,12 @@ class OtpServiceTest {
     @Test
     void requestOtpInsertsRowAndSendsSixDigitOtp() {
         when(jdbc.queryForObject(anyString(), eq(Timestamp.class), any(Object[].class))).thenReturn(null);
-        when(jdbc.update(anyString(), any(Object[].class))).thenReturn(1);
-        when(jdbc.queryForObject(anyString(), eq(Long.class), any(Object[].class))).thenReturn(42L);
+        when(jdbc.queryForObject(startsWith("INSERT INTO otp_requests"), eq(Long.class), any(Object[].class))).thenReturn(42L);
 
         Map<String, Object> result = service.requestOtp(PHONE, IP);
 
         assertEquals(Map.of("requestId", 42L, "expiresIn", 300), result);
-        verify(jdbc).update(startsWith("INSERT INTO otp_requests"), eq(PHONE), anyString(), anyString(), any(Timestamp.class));
+        verify(jdbc).queryForObject(startsWith("INSERT INTO otp_requests"), eq(Long.class), eq(PHONE), anyString(), anyString(), any(Timestamp.class));
         verify(sms).send(eq(PHONE), matches("Your Saavan OTP is \\d{6}\\. Valid for 5 minutes\\."));
         verify(audit).log(eq(PHONE), eq("otp_requested"), isNull(), eq(IP));
     }
@@ -74,7 +73,7 @@ class OtpServiceTest {
             () -> service.requestOtp(PHONE, IP));
 
         assertEquals("please wait before requesting a new OTP", ex.getMessage());
-        verify(jdbc, never()).update(anyString(), any(Object[].class));
+        verify(jdbc, never()).queryForObject(startsWith("INSERT INTO otp_requests"), eq(Long.class), any(Object[].class));
         verifyNoInteractions(sms);
     }
 

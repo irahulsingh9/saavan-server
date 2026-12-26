@@ -13,6 +13,11 @@ public class ConsoleSmsSender implements SmsSender {
             System.getProperty("saavan.sms.showOtp",
                 System.getenv().getOrDefault("SAAVAN_SMS_SHOW_OTP", "false")));
         String safe = show ? message : message.replaceAll("\\d{4,8}", "******");
-        log.info("[SMS->{}] {}", phone, safe);
+        log.info("[SMS->{}] {}", maskPhone(phone), safe);
+    }
+
+    private static String maskPhone(String phone) {
+        if (phone == null || phone.length() < 4) return "****";
+        return "****" + phone.substring(phone.length() - 4);
     }
 }

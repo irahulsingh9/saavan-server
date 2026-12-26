@@ -16,7 +16,7 @@ public class StreamUrlSigner {
 
     private final byte[] secret;
 
-    public StreamUrlSigner(@Value("${saavan.security.stream-secret:dev-stream-secret-change-me}") String secret) {
+    public StreamUrlSigner(@Value("${saavan.security.stream-secret}") String secret) {
         this.secret = secret.getBytes(StandardCharsets.UTF_8);
     }
 

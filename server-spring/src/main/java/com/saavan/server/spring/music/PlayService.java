@@ -25,12 +25,9 @@ public class PlayService {
         if (tracks.findTrack(trackId).isEmpty()) {
             throw new IllegalArgumentException("track not found");
         }
-        jdbc.update(
-            "INSERT INTO listening_history (phone, track_id, seconds_played) VALUES (?,?,?)",
-            phone, trackId, secondsPlayed);
         Long id = jdbc.queryForObject(
-            "SELECT id FROM listening_history WHERE phone=? ORDER BY id DESC LIMIT 1",
-            Long.class, phone);
+            "INSERT INTO listening_history (phone, track_id, seconds_played) VALUES (?,?,?) RETURNING id",
+            Long.class, phone, trackId, secondsPlayed);
         return Map.of("recorded", true, "playId", id);
     }
 }

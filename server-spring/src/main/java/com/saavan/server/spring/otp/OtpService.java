@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
@@ -31,7 +32,7 @@ public class OtpService {
     private final byte[] hmacKey;
 
     public OtpService(JdbcTemplate jdbc, SmsSender sms, TokenService tokens, AuditService audit,
-                      @Value("${saavan.otp.hmac-key:dev-otp-key-change-me}") String hmacKey) {
+                      @Value("${saavan.otp.hmac-key}") String hmacKey) {
         this.jdbc = jdbc;
         this.sms = sms;
         this.tokens = tokens;
@@ -52,12 +53,9 @@ public class OtpService {
         String hash = hmacSha256(salt + otp);
         LocalDateTime expires = LocalDateTime.now().plusMinutes(OTP_TTL_MINUTES);
 
-        jdbc.update(
-            "INSERT INTO otp_requests (phone, otp_hash, salt, expires_at) VALUES (?,?,?,?)",
-            phone, hash, salt, Timestamp.valueOf(expires));
-
         Long id = jdbc.queryForObject(
-            "SELECT id FROM otp_requests WHERE phone=? ORDER BY id DESC LIMIT 1", Long.class, phone);
+            "INSERT INTO otp_requests (phone, otp_hash, salt, expires_at) VALUES (?,?,?,?) RETURNING id",
+            Long.class, phone, hash, salt, Timestamp.valueOf(expires));
 
         sms.send(phone, "Your Saavan OTP is " + otp + ". Valid for 5 minutes.");
         audit.log(phone, "otp_requested", null, ip);
@@ -91,7 +89,9 @@ public class OtpService {
 
         jdbc.update("UPDATE otp_requests SET attempts = attempts + 1 WHERE id = ?", id);
 
-        if (!hmacSha256(salt + otp).equals(hash)) {
+        if (!MessageDigest.isEqual(
+                hmacSha256(salt + otp).getBytes(StandardCharsets.UTF_8),
+                hash.getBytes(StandardCharsets.UTF_8))) {
             audit.log(phone, "otp_failed", null, ip);
             throw new IllegalArgumentException("Invalid OTP");
         }
