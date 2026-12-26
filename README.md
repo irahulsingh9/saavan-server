@@ -57,3 +57,17 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run/start-free-tunne
 
 It downloads `cloudflared.exe` once into `%USERPROFILE%\tools\cloudflared`, opens a tunnel to `http://127.0.0.1:8081` and prints a `https://....trycloudflare.com` link. Paste that link into the Saavan app's Server link box. Keep the window open while using the app. The link changes when the script restarts.
 
+## Permanent free public link (Render, connected to GitHub)
+
+The repo has `Dockerfile` and `render.yaml` for Render. Render gives a permanent HTTPS link like `https://saavan-server.onrender.com`, builds from this GitHub repo on every push, and needs no credit card.
+
+One-click deploy (sign in with GitHub): https://render.com/deploy?repo=https://github.com/irahulsingh9/saavan-server
+
+Render free plan limits:
+- The web service sleeps after 15 minutes without traffic and wakes in about 1 minute.
+- The free PostgreSQL database expires 30 days after creation. Create a new free database and update `SAAVAN_DB_HOST`, `SAAVAN_DB_PORT`, `SAAVAN_DB_NAME`, `SAAVAN_DB_USER`, `SAAVAN_DB_PASSWORD` to keep the data (or use another PostgreSQL host).
+- Server files in `/tmp` are lost on restart. JWT keys and demo audio files are created again at startup; users login again after a restart.
+- OTP SMS: the default console sender prints the OTP only in the Render logs (`SAAVAN_SMS_SHOW_OTP=false` hides the digits). Ordinary users cannot read it. A real SMS sender is needed before public users can login.
+
+After deploy, put the `https://....onrender.com` link into `app-config.json` in the `saavan-android` repo so the app shows it to all users.
+

@@ -8,7 +8,8 @@ spring:
   application:
     name: saavan-spring
   datasource:
-    url: ${SAAVAN_DB_URL}
+    # SAAVAN_DB_URL wins. Hosted deploys (Render) can set host/port/name parts instead.
+    url: ${SAAVAN_DB_URL:jdbc:postgresql://${SAAVAN_DB_HOST:127.0.0.1}:${SAAVAN_DB_PORT:5432}/${SAAVAN_DB_NAME:saavan}}
     username: ${SAAVAN_DB_USER}
     password: ${SAAVAN_DB_PASSWORD}
     driver-class-name: org.postgresql.Driver

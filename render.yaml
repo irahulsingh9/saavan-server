@@ -1,0 +1,46 @@
+services:
+  - type: web
+    name: saavan-server
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: SAAVAN_DB_HOST
+        fromDatabase:
+          name: saavan-db
+          property: host
+      - key: SAAVAN_DB_PORT
+        fromDatabase:
+          name: saavan-db
+          property: port
+      - key: SAAVAN_DB_NAME
+        fromDatabase:
+          name: saavan-db
+          property: database
+      - key: SAAVAN_DB_USER
+        fromDatabase:
+          name: saavan-db
+          property: user
+      - key: SAAVAN_DB_PASSWORD
+        fromDatabase:
+          name: saavan-db
+          property: password
+      - key: SAAVAN_JWT_KEY_DIR
+        value: /tmp/saavan-keys
+      - key: SAAVAN_MEDIA_DIR
+        value: /tmp/saavan-media
+      - key: SAAVAN_STREAM_SECRET
+        generateValue: true
+      - key: SAAVAN_OTP_HMAC_KEY
+        generateValue: true
+      - key: SAAVAN_SMS_SHOW_OTP
+        value: "false"
+      - key: SAAVAN_TRUST_PROXY
+        value: "true"
+
+databases:
+  - name: saavan-db
+    plan: free
+    databaseName: saavan
+    user: saavan

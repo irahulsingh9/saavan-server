@@ -1,0 +1,11 @@
+.git
+target
+*/target
+media
+security-keys
+*.local
+.env*
+deploy
+docs
+scripts
+keystore
