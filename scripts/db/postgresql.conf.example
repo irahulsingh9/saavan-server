@@ -1,0 +1,16 @@
+# PostgreSQL hardening settings (add to postgresql.conf, then restart PostgreSQL).
+# Keep the database on loopback or a private network only. Never expose 5432 publicly.
+
+listen_addresses = 'localhost'
+port = 5432
+password_encryption = 'scram-sha-256'
+ssl = on
+ssl_min_protocol_version = 'TLSv1.2'
+ssl_cert_file = 'server.crt'
+ssl_key_file = 'server.key'
+
+# Logging for audit review (never logs passwords or query parameters).
+log_connections = on
+log_disconnections = on
+log_statement = 'ddl'
+log_min_duration_statement = 1000

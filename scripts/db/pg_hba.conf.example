@@ -1,0 +1,13 @@
+# pg_hba.conf rules (order matters; first match wins).
+# Only local loopback and the private app network may connect. SCRAM-SHA-256 only.
+# Remote superuser login is not allowed; use a VPN or local console for administration.
+
+# TYPE  DATABASE        USER            ADDRESS          METHOD
+hostssl saavan          saavan_app      127.0.0.1/32     scram-sha-256
+hostssl saavan          saavan_app      10.0.0.0/8       scram-sha-256
+hostssl saavan          saavan_readonly 127.0.0.1/32     scram-sha-256
+hostssl saavan          saavan_readonly 10.0.0.0/8       scram-sha-256
+hostssl saavan          saavan_backup   127.0.0.1/32     scram-sha-256
+hostssl saavan          saavan_admin    127.0.0.1/32     scram-sha-256
+hostssl all             all             0.0.0.0/0        reject
+host    all             all             0.0.0.0/0        reject
