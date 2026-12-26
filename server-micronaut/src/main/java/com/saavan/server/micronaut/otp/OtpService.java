@@ -17,7 +17,17 @@ public class OtpService {
 
     private Connection conn() throws SQLException {
         try { Class.forName("org.postgresql.Driver"); } catch (ClassNotFoundException e) { throw new SQLException("postgres driver not found", e); }
-        return DriverManager.getConnection(jdbcUrl, user, pass);
+        SQLException last = null;
+        for (int i = 0; i < 5; i++) {
+            try {
+                DriverManager.setLoginTimeout(5);
+                return DriverManager.getConnection(jdbcUrl, user, pass);
+            } catch (SQLException e) {
+                last = e;
+                try { Thread.sleep(200L * (i + 1)); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); break; }
+            }
+        }
+        throw last;
     }
 
     private SmsSender sender() {

@@ -1,5 +1,6 @@
 server:
   port: 8081
+  shutdown: graceful
 spring:
   application:
     name: saavan-spring
@@ -12,8 +13,14 @@ spring:
     init:
       mode: always
       schema-locations: classpath:schema.sql
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
 management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,metrics
+logging:
+  level:
+    root: INFO
+    com.saavan: DEBUG
