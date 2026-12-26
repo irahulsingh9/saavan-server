@@ -17,5 +17,8 @@ out/
 .DS_Store
 Thumbs.db
 
+# Runtime media
+media/
+
 # Logs
 *.log

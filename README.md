@@ -27,3 +27,13 @@ Endpoints (all three modules):
 Storage: PostgreSQL (localhost:5432/saavan, user postgres).
 SMS: pluggable sender. Default console (OTP printed to stdout). Set -Dsms.provider=smpp for self-hosted SMPP (configure -Dsmpp.host, -Dsmpp.port, -Dsmpp.systemId, -Dsmpp.password, -Dsmpp.sourceAddr). No third-party gateway dependency.
 
+## Music endpoints (Spring Boot module, port 8081)
+
+- GET /health - returns `saavan-spring-ok`.
+- GET /ready - pings PostgreSQL, 200 or 503.
+- GET /music/tracks - lists tracks from the `tracks` table, with a `streamUrl` for each.
+- GET /music/tracks/{id}/stream-url - returns `{trackId, url, expiresIn}`. 404 if the track does not exist.
+- GET /music/stream/{id} - streams the audio file with `Accept-Ranges: bytes`. Supports Range requests (206).
+
+The table is seeded with 3 demo tracks. On startup, the server writes small WAV tone files into the `media/` folder (`saavan.media.dir`) if they are missing. Real tracks can be added by inserting rows with a matching `file_name` in that folder.
+
