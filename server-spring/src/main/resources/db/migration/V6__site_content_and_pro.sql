@@ -36,7 +36,8 @@ CREATE TABLE IF NOT EXISTS pro_checklist (
 );
 
 INSERT INTO site_content (key, value) VALUES
-('hero', $json${
+('hero', $json$
+{
   "badge": "Open source · Self-hosted",
   "titleHtml": "Your music.<br>Your server.<br><span class=\"green\">Your Saavan.</span>",
   "lead": "A free, self-hosted music server and Android app. Stream your own collection without ads, tracking, or third-party accounts.",
@@ -52,7 +53,8 @@ INSERT INTO site_content (key, value) VALUES
   {"title": "Private by design", "text": "No ads, no tracking, and no third-party accounts. Sign in with a one-time code sent to your phone."},
   {"title": "Listen on Android", "text": "Stream your own library to your phone with Saavan's native Kotlin app."}
 ]$json$),
-('roadmap', $json${
+('roadmap', $json$
+{
   "server": [
     "Phone OTP login with expiry, attempt limit and rate limiting",
     "Signed JWT sessions with refresh token rotation",
@@ -79,7 +81,8 @@ INSERT INTO site_content (key, value) VALUES
   {"label": "Library", "screen": "assets/screens/library.png", "desc": "Your whole collection in one place. Browse your library, search tracks, and open any album or playlist."},
   {"label": "Profile", "screen": "assets/screens/profile.png", "desc": "Your profile, listening stats and settings. Sign in with your phone number and one-time code."}
 ]$json$),
-('download', $json${
+('download', $json$
+{
   "title": "Get Saavan Music.",
   "lead": "Download the Android app directly from the official Saavan website.",
   "steps": [
@@ -88,7 +91,8 @@ INSERT INTO site_content (key, value) VALUES
     "Open Saavan and sign in with your phone number."
   ]
 }$json$),
-('devinfo', $json${
+('devinfo', $json$
+{
   "title": "Built by Rahul Singh.",
   "bio": "Rahul designs and maintains the Saavan server and Android app. The project uses Java, Spring Boot, PostgreSQL, Flyway, Scala, and Kotlin."
 }$json$),
