@@ -1324,12 +1324,30 @@
   var msgs=document.getElementById('chatMessages');
   var input=document.getElementById('chatInput');
   var send=document.getElementById('chatSend');
+  var history=[];
+  function escapeHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  function formatBot(s){
+    var h=escapeHtml(s);
+    h=h.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+    h=h.replace(/\n/g,'<br>');
+    return h;
+  }
   function addMsg(text,isBot){
     var d=document.createElement('div');
     d.style.cssText='margin:6px 0;padding:8px 12px;border-radius:12px;font-size:13px;max-width:85%;'+(isBot?'background:#eef5ef;color:#14251d;align-self:flex-start;':'background:#1f4d3d;color:#fff;align-self:flex-end;margin-left:auto;');
-    d.textContent=text;
+    if(isBot) d.innerHTML=formatBot(text); else d.textContent=text;
     msgs.appendChild(d);
     msgs.scrollTop=msgs.scrollHeight;
+    return d;
+  }
+  function showTyping(){
+    var d=document.createElement('div');
+    d.id='typingIndicator';
+    d.style.cssText='margin:6px 0;padding:8px 12px;border-radius:12px;font-size:13px;max-width:85%;background:#eef5ef;color:#14251d;align-self:flex-start;';
+    d.textContent='Saavan AI is typing...';
+    msgs.appendChild(d);
+    msgs.scrollTop=msgs.scrollHeight;
+    return d;
   }
   fab.onclick=function(){panel.style.display=panel.style.display==='flex'?'none':'flex';panel.style.flexDirection='column';if(panel.style.display==='flex'&&msgs.children.length===0){addMsg('Hi! I\u2019m Saavan\u2019s virtual assistant. How can I help?',true);}};
   close.onclick=function(){panel.style.display='none';};
@@ -1337,11 +1355,22 @@
     var t=input.value.trim();
     if(!t)return;
     addMsg(t,false);
+    history.push({role:'user',content:t});
     input.value='';
-    fetch('/api/assistant/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:t})})
+    var typing=showTyping();
+    fetch('/api/assistant/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:t,history:history.slice(-10)})})
       .then(function(r){return r.json();})
-      .then(function(d){addMsg(d.reply||'Sorry, try again.',true);})
-      .catch(function(){addMsg('Connection issue. Please try again in a moment. For quick help: login OTP, music playback, playlists, downloads, settings, admin dashboard.',true);});
+      .then(function(d){
+        if(typing && typing.parentNode) typing.parentNode.removeChild(typing);
+        var reply=d.reply||'Sorry, try again.';
+        addMsg(reply,true);
+        history.push({role:'assistant',content:reply});
+        if(history.length>20) history=history.slice(-20);
+      })
+      .catch(function(){
+        if(typing && typing.parentNode) typing.parentNode.removeChild(typing);
+        addMsg('Connection issue. Please try again in a moment. For quick help: login OTP, music playback, playlists, downloads, settings, admin dashboard.',true);
+      });
   }
   send.onclick=sendMsg;
   input.onkeypress=function(e){if(e.key==='Enter')sendMsg();};
