@@ -228,10 +228,22 @@ public class AssistantController {
         if (matches(msg, "help", "support", "faq"))
             return "I'm here to help! Ask me about music playback, playlists, favorites, settings, account, privacy, or troubleshooting. What do you need?";
 
-        if (matches(msg, "what can you do", "capabilities", "features"))
-            return "I can help with: 🎵 Music playback & controls, 📋 Playlists & favorites, 🔍 Search, ⚙️ Settings & quality, 👤 Account & profile, 🔒 Privacy & security, 🐛 Troubleshooting, and more!";
+                if (matches(msg, "what can you do", "capabilities", "features"))
+            return "I can help with music playback, playlists, favorites, search, settings, account/profile, privacy, downloads, admin dashboard, website/server setup, and troubleshooting. Ask anything.";
 
-        return "I'm not sure about that. Try asking about music playback, playlists, settings, account, privacy, or troubleshooting. Or type 'help' to see what I can do.";
+        if (matches(msg, "admin", "dashboard", "analytics", "users", "kitne user"))
+            return "Admin dashboard: open /admin on your Saavan server and unlock with SAAVAN_ADMIN_KEY. It shows users, login method, logins (24h/30d/365d), app opens (24h/30d/365d), playlists, and downloads. Privacy-safe only (no OTP/password/token/personal device data).";
+
+        if (matches(msg, "download app", "apk", "install app", "android app"))
+            return "Use the Download button on the Saavan Music website. It downloads the APK directly from the website (not GitHub). Then open the APK on Android and allow install if asked.";
+
+        if (matches(msg, "website not showing", "google", "seo", "rank", "search"))
+            return "For Google visibility: deploy latest site, keep sitemap/robots/canonical/meta live, verify in Google Search Console, submit https://saavan-server.onrender.com/sitemap.xml, and request indexing. Ranking/indexing takes time (no instant #1 guarantee).";
+
+        if (matches(msg, "render", "deploy", "live"))
+            return "Render deploy: connect GitHub repo, deploy latest commit, and set env vars (DB/JWT/OTP/stream/admin and optional AI vars). If Render shows GitHub access error, reconnect Render GitHub app permissions for the repo.";
+
+        return "I can help with Saavan Music app, website, server, admin dashboard, login/OTP, playlists, downloads, settings, privacy, and troubleshooting. Ask your question in simple words and I’ll guide you step by step.";
     }
 
     private boolean matches(String msg, String... keywords) {
