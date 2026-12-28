@@ -40,6 +40,12 @@ services:
         value: "false"
       - key: SAAVAN_TRUST_PROXY
         value: "true"
+      - key: SAAVAN_AI_URL
+        value: "https://api.openai.com"
+      - key: SAAVAN_AI_MODEL
+        value: "gpt-4o-mini"
+      - key: SAAVAN_AI_API_KEY
+        sync: false
 
 databases:
   - name: saavan-db

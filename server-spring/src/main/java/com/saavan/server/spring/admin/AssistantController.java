@@ -3,7 +3,9 @@ package com.saavan.server.spring.admin;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.http.*;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 
+import java.time.Duration;
 import java.util.*;
 
 @RestController
@@ -11,14 +13,30 @@ import java.util.*;
 public class AssistantController {
 
     private static final String AI_SERVICE_URL = System.getenv().getOrDefault("SAAVAN_AI_URL", "").trim();
-    private static final String AI_API_KEY = System.getenv().getOrDefault("SAAVAN_AI_API_KEY", "").trim();
+    private static final String AI_API_KEY = System.getenv().getOrDefault("SAAVAN_AI_API_KEY", System.getenv().getOrDefault("OPENAI_API_KEY", "")).trim();
     private static final String AI_MODEL = System.getenv().getOrDefault("SAAVAN_AI_MODEL", "gpt-4o-mini").trim();
+    // OpenAI by default when an API key is present and no custom base URL is set.
+    private static final String AI_BASE_URL = !AI_SERVICE_URL.isEmpty() ? AI_SERVICE_URL : (AI_API_KEY.isEmpty() ? "" : "https://api.openai.com");
     private static final String SYSTEM_PROMPT = "You are Saavan Assistant, the official support assistant for Saavan Music (a self-hosted music server and Android app). " +
         "Be friendly, clear, and practical. Help users with app login/OTP, music playback, playlists, favorites, downloads, settings, profile, privacy, troubleshooting, admin dashboard, website, and server setup. " +
         "If a question is outside Saavan, still answer helpfully and politely, then suggest how it relates to Saavan when relevant. " +
         "Never ask for passwords, OTPs, admin keys, or secret tokens. Do not invent private user data. Keep answers concise but complete.";
 
-    private final RestTemplate restTemplate = new RestTemplate();
+    private final RestTemplate restTemplate = createRestTemplate();
+
+    private static RestTemplate createRestTemplate() {
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout((int) Duration.ofSeconds(10).toMillis());
+        factory.setReadTimeout((int) Duration.ofSeconds(25).toMillis());
+        return new RestTemplate(factory);
+    }
+
+    private static String completionsUrl(String base) {
+        String trimmed = base.endsWith("/") ? base.substring(0, base.length() - 1) : base;
+        if (trimmed.endsWith("/chat/completions")) return trimmed;
+        if (trimmed.endsWith("/v1")) return trimmed + "/chat/completions";
+        return trimmed + "/v1/chat/completions";
+    }
 
     @PostMapping("/chat")
     public Map<String, Object> chat(@RequestBody Map<String, String> body) {
@@ -28,7 +46,7 @@ public class AssistantController {
         String mode = "rules";
 
         // Try LLM service if configured (OpenAI-compatible /v1/chat/completions).
-        if (!AI_SERVICE_URL.isEmpty()) {
+        if (!AI_BASE_URL.isEmpty()) {
             try {
                 Map<String, Object> llmBody = new LinkedHashMap<>();
                 llmBody.put("model", AI_MODEL);
@@ -45,7 +63,7 @@ public class AssistantController {
                     headers.setBearerAuth(AI_API_KEY);
                 }
                 HttpEntity<Map<String, Object>> entity = new HttpEntity<>(llmBody, headers);
-                String url = AI_SERVICE_URL.endsWith("/") ? AI_SERVICE_URL + "v1/chat/completions" : AI_SERVICE_URL + "/v1/chat/completions";
+                String url = completionsUrl(AI_BASE_URL);
                 ResponseEntity<Map> response = restTemplate.postForEntity(url, entity, Map.class);
                 if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
                     Object choicesObj = response.getBody().get("choices");
