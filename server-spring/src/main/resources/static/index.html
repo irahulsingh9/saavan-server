@@ -696,9 +696,9 @@
   <section class="hero wrap">
     <div class="hero-grid">
       <div>
-        <span class="hero-badge"><span class="dot"></span> Open source · Self-hosted</span>
-        <h1>Your music.<br>Your server.<br><span class="green">Your Saavan.</span></h1>
-        <p class="hero-lead">A free, self-hosted music server and Android app. Stream your own collection without ads, tracking, or third-party accounts.</p>
+        <span class="hero-badge"><span class="dot"></span> <span id="heroBadgeText">Open source · Self-hosted</span></span>
+        <h1 id="heroTitle">Your music.<br>Your server.<br><span class="green">Your Saavan.</span></h1>
+        <p class="hero-lead" id="heroLead">A free, self-hosted music server and Android app. Stream your own collection without ads, tracking, or third-party accounts.</p>
         <div class="hero-actions">
           <a class="btn btn-primary" id="heroDownloadBtn" href="/downloads/saavan-app.apk" download="Saavan.apk">
             <svg aria-hidden="true"><use href="#icoDownload"/></svg>
@@ -715,7 +715,7 @@
         </div>
         <p class="hero-note">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          Free forever · MIT licensed
+          <span id="heroNoteText">Free forever · MIT licensed</span>
         </p>
       </div>
 
@@ -1330,6 +1330,101 @@
   }
   send.onclick=sendMsg;
   input.onkeypress=function(e){if(e.key==='Enter')sendMsg();};
+})();
+</script>
+<script>
+(function(){
+  function text(el, v){ if(el && v != null) el.textContent = String(v); }
+  function apply(sections){
+    if(!sections) return;
+    var hero = sections.hero;
+    if(hero){
+      text(document.getElementById('heroBadgeText'), hero.badge);
+      var t = document.getElementById('heroTitle'); if(t && hero.titleHtml) t.innerHTML = hero.titleHtml;
+      text(document.getElementById('heroLead'), hero.lead);
+      text(document.getElementById('heroNoteText'), hero.note);
+    }
+    if(Array.isArray(sections.callouts)){
+      document.querySelectorAll('.callouts .callout').forEach(function(el,i){
+        var c = sections.callouts[i]; if(!c) return;
+        text(el.querySelector('strong'), c.title);
+        text(el.querySelector('.callout-text span'), c.text);
+      });
+    }
+    if(Array.isArray(sections.features)){
+      document.querySelectorAll('.feat-cards .feat-card').forEach(function(el,i){
+        var f = sections.features[i]; if(!f) return;
+        text(el.querySelector('h3'), f.title); text(el.querySelector('p'), f.text);
+      });
+    }
+    if(sections.roadmap){
+      var cols = document.querySelectorAll('#roadmapBody .accordion-col ul');
+      var lists = [sections.roadmap.server, sections.roadmap.app];
+      cols.forEach(function(ul,ci){
+        var items = lists[ci]; if(!Array.isArray(items)) return;
+        while(ul.firstChild) ul.removeChild(ul.firstChild);
+        items.forEach(function(x){ var li=document.createElement('li'); li.textContent=String(x); ul.appendChild(li); });
+      });
+    }
+    if(Array.isArray(sections.setup)){
+      document.querySelectorAll('.steps .step').forEach(function(el,i){
+        var s = sections.setup[i]; if(!s) return;
+        text(el.querySelector('h3'), s.title); text(el.querySelector('p'), s.text);
+      });
+    }
+    if(Array.isArray(sections.preview)){
+      var tabs = document.querySelectorAll('.preview-tabs .ptab');
+      tabs.forEach(function(tab,i){
+        var p = sections.preview[i]; if(!p) return;
+        text(tab, p.label);
+        if(p.screen) tab.setAttribute('data-screen', p.screen);
+        if(p.desc) tab.setAttribute('data-desc', p.desc);
+      });
+      var active = document.querySelector('.preview-tabs .ptab.active') || tabs[0];
+      var desc = document.getElementById('previewDesc');
+      if(desc && active) text(desc, active.getAttribute('data-desc'));
+      var img = document.getElementById('phoneScreen');
+      if(img && active && active.getAttribute('data-screen')) img.src = active.getAttribute('data-screen');
+    }
+    if(sections.download){
+      var dc = document.querySelector('.s-download .download-card');
+      if(dc){
+        text(dc.querySelector('.sec-title'), sections.download.title);
+        text(dc.querySelector('.download-lead'), sections.download.lead);
+        var ol = dc.querySelector('.install-box ol');
+        if(ol && Array.isArray(sections.download.steps)){
+          while(ol.firstChild) ol.removeChild(ol.firstChild);
+          sections.download.steps.forEach(function(s){ var li=document.createElement('li'); li.textContent=String(s); ol.appendChild(li); });
+        }
+      }
+    }
+    if(sections.devinfo){
+      text(document.querySelector('.dev-title'), sections.devinfo.title);
+      text(document.querySelector('.dev-bio'), sections.devinfo.bio);
+    }
+    if(Array.isArray(sections.faq)){
+      document.querySelectorAll('.faq-item').forEach(function(item,i){
+        var f = sections.faq[i]; if(!f) return;
+        var btn = item.querySelector('.faq-btn');
+        if(btn){
+          var svg = btn.querySelector('svg');
+          btn.textContent = f.q || '';
+          if(svg) btn.appendChild(svg);
+        }
+        text(item.querySelector('.faq-answer'), f.a);
+      });
+    }
+  }
+  fetch('/api/site/content', {cache:'no-store'})
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(d){ if(d && d.sections) apply(d.sections); })
+    .catch(function(){});
+  try {
+    if(!sessionStorage.getItem('saavan_visit_sent')){
+      sessionStorage.setItem('saavan_visit_sent','1');
+      fetch('/api/site/visit', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({path:location.pathname})}).catch(function(){});
+    }
+  } catch(e) {}
 })();
 </script>
 </body>

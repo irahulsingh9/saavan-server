@@ -1,5 +1,6 @@
 package com.saavan.server.spring.admin;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.saavan.server.spring.security.UnauthorizedException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.*;
@@ -7,17 +8,23 @@ import org.springframework.web.bind.annotation.*;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/api/admin")
 public class AdminOpsController {
 
+    private static final Set<String> SITE_KEYS = Set.of(
+        "hero", "callouts", "features", "roadmap", "setup", "preview", "download", "devinfo", "faq");
+
     private final AdminService admin;
     private final JdbcTemplate jdbc;
+    private final ObjectMapper mapper;
 
-    public AdminOpsController(AdminService admin, JdbcTemplate jdbc) {
+    public AdminOpsController(AdminService admin, JdbcTemplate jdbc, ObjectMapper mapper) {
         this.admin = admin;
         this.jdbc = jdbc;
+        this.mapper = mapper;
     }
 
     @GetMapping("/activity")
@@ -213,6 +220,164 @@ public class AdminOpsController {
         out.put("registrations", rows);
         out.put("totals", Map.of("total", total == null ? 0L : total, "today", today == null ? 0L : today, "week", week == null ? 0L : week));
         return out;
+    }
+
+    @GetMapping("/site")
+    public Map<String, Object> site(@RequestHeader(value = "X-Admin-Key", required = false) String key) {
+        requireAdmin(key);
+        Map<String, Object> sections = new LinkedHashMap<>();
+        for (Map<String, Object> row : jdbc.queryForList("SELECT key, value FROM site_content ORDER BY key")) {
+            String k = String.valueOf(row.get("key"));
+            String v = row.get("value") == null ? "" : String.valueOf(row.get("value"));
+            try {
+                sections.put(k, mapper.readValue(v, Object.class));
+            } catch (Exception e) {
+                sections.put(k, v);
+            }
+        }
+        Long total = jdbc.queryForObject("SELECT COUNT(*) FROM site_visits", Long.class);
+        Long today = jdbc.queryForObject("SELECT COUNT(*) FROM site_visits WHERE created_at >= CURRENT_DATE", Long.class);
+        Long week = jdbc.queryForObject("SELECT COUNT(*) FROM site_visits WHERE created_at >= NOW() - INTERVAL '7 days'", Long.class);
+        List<Map<String, Object>> recent = jdbc.queryForList(
+            "SELECT path, referrer, created_at FROM site_visits ORDER BY created_at DESC LIMIT 50");
+        Map<String, Object> stats = new LinkedHashMap<>();
+        stats.put("totalVisits", total == null ? 0L : total);
+        stats.put("todayVisits", today == null ? 0L : today);
+        stats.put("weekVisits", week == null ? 0L : week);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("sections", sections);
+        out.put("stats", stats);
+        out.put("recentVisits", recent);
+        return out;
+    }
+
+    @PutMapping("/site")
+    public Map<String, Object> saveSite(@RequestHeader(value = "X-Admin-Key", required = false) String key,
+                                        @RequestBody Map<String, Object> body) {
+        requireAdmin(key);
+        Object raw = body == null ? null : body.get("sections");
+        if (!(raw instanceof Map<?, ?> sections)) throw new IllegalArgumentException("sections required");
+        int saved = 0;
+        for (Map.Entry<?, ?> e : sections.entrySet()) {
+            String k = String.valueOf(e.getKey());
+            if (!SITE_KEYS.contains(k)) continue;
+            try {
+                String json = mapper.writeValueAsString(e.getValue());
+                jdbc.update(
+                    "INSERT INTO site_content (key, value, updated_at) VALUES (?,?,NOW()) " +
+                    "ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value, updated_at=NOW()",
+                    k, json);
+                saved++;
+            } catch (Exception ex) {
+                throw new IllegalArgumentException("Invalid content for " + k);
+            }
+        }
+        return Map.of("ok", true, "saved", saved);
+    }
+
+    @GetMapping("/pro")
+    public Map<String, Object> pro(@RequestHeader(value = "X-Admin-Key", required = false) String key) {
+        requireAdmin(key);
+        List<Map<String, Object>> tiers = jdbc.queryForList(
+            "SELECT id, name, price, description FROM pro_tiers ORDER BY sort_order, id");
+        List<Map<String, Object>> checklist = jdbc.queryForList(
+            "SELECT id, module, scope, owner, stage, chip, milestone FROM pro_checklist ORDER BY sort_order, id");
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("tiers", tiers);
+        out.put("checklist", checklist);
+        return out;
+    }
+
+    @PostMapping("/ads")
+    public Map<String, Object> createAd(@RequestHeader(value = "X-Admin-Key", required = false) String key,
+                                        @RequestBody Map<String, Object> body) {
+        requireAdmin(key);
+        String brand = req(body, "brand");
+        if (brand.isEmpty()) throw new IllegalArgumentException("brand required");
+        String format = opt(body, "format");
+        String targeting = opt(body, "targeting");
+        long impressions = longVal(body, "impressions");
+        double ctr = doubleVal(body, "ctr_ltr");
+        double spend = doubleVal(body, "spend");
+        String status = "Paused".equalsIgnoreCase(opt(body, "status")) ? "Paused" : "Live";
+        Long id = jdbc.queryForObject(
+            "INSERT INTO ad_campaigns (brand, format, targeting, impressions, ctr_ltr, spend, status) VALUES (?,?,?,?,?,?,?) RETURNING id",
+            Long.class, brand, format, targeting, impressions, ctr, spend, status);
+        return Map.of("ok", true, "id", id == null ? 0 : id);
+    }
+
+    @PostMapping("/moderation")
+    public Map<String, Object> createTicket(@RequestHeader(value = "X-Admin-Key", required = false) String key,
+                                            @RequestBody Map<String, Object> body) {
+        requireAdmin(key);
+        String target = req(body, "target");
+        if (target.isEmpty()) throw new IllegalArgumentException("target required");
+        String category = opt(body, "category");
+        String summary = opt(body, "summary");
+        Long id = jdbc.queryForObject(
+            "INSERT INTO moderation_tickets (target, category, summary, status) VALUES (?,?,?,'Open') RETURNING id",
+            Long.class, target, category, summary);
+        return Map.of("ok", true, "id", id == null ? 0 : id);
+    }
+
+    @PostMapping("/regions")
+    public Map<String, Object> createRegion(@RequestHeader(value = "X-Admin-Key", required = false) String key,
+                                            @RequestBody Map<String, Object> body) {
+        requireAdmin(key);
+        String region = req(body, "region");
+        if (region.isEmpty()) throw new IllegalArgumentException("region required");
+        String languages = opt(body, "languages");
+        long listeners = longVal(body, "listeners");
+        double avgHours = doubleVal(body, "avg_hours");
+        long latency = longVal(body, "latency_ms");
+        String status = opt(body, "status").isEmpty() ? "Healthy" : opt(body, "status");
+        Long id = jdbc.queryForObject(
+            "INSERT INTO regional_circles (region, languages, listeners, avg_hours, latency_ms, status) VALUES (?,?,?,?,?,?) RETURNING id",
+            Long.class, region, languages, listeners, avgHours, latency, status);
+        return Map.of("ok", true, "id", id == null ? 0 : id);
+    }
+
+    @PostMapping("/royalties")
+    public Map<String, Object> createRoyalty(@RequestHeader(value = "X-Admin-Key", required = false) String key,
+                                             @RequestBody Map<String, Object> body) {
+        requireAdmin(key);
+        String label = req(body, "label");
+        if (label.isEmpty()) throw new IllegalArgumentException("label required");
+        long streams = longVal(body, "streams");
+        double payout = doubleVal(body, "payout");
+        String tax = opt(body, "tax_status");
+        Long id = jdbc.queryForObject(
+            "INSERT INTO royalty_agreements (label, streams, payout, tax_status, status) VALUES (?,?,?,?,'Pending') RETURNING id",
+            Long.class, label, streams, payout, tax);
+        return Map.of("ok", true, "id", id == null ? 0 : id);
+    }
+
+    private static String req(Map<String, Object> body, String key) {
+        return opt(body, key);
+    }
+
+    private static String opt(Map<String, Object> body, String key) {
+        if (body == null || body.get(key) == null) return "";
+        String v = String.valueOf(body.get(key)).trim();
+        return v.length() > 200 ? v.substring(0, 200) : v;
+    }
+
+    private static long longVal(Map<String, Object> body, String key) {
+        if (body == null || body.get(key) == null) return 0L;
+        try {
+            return (long) Double.parseDouble(String.valueOf(body.get(key)).trim());
+        } catch (Exception e) {
+            return 0L;
+        }
+    }
+
+    private static double doubleVal(Map<String, Object> body, String key) {
+        if (body == null || body.get(key) == null) return 0D;
+        try {
+            return Double.parseDouble(String.valueOf(body.get(key)).trim());
+        } catch (Exception e) {
+            return 0D;
+        }
     }
 
     @GetMapping("/settings")

@@ -214,6 +214,13 @@
     .bf-field input:focus,.bf-field select:focus{border-color:var(--green)}
     .bf-field .btn{height:34px;justify-content:center;white-space:nowrap}
 
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+    .m-field{display:block;margin-bottom:10px}
+    .m-field span{display:block;font-size:11px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;color:#475569;margin-bottom:5px}
+    .m-field input,.m-field select,.m-field textarea{width:100%;border:1px solid #cbd5e1;border-radius:6px;padding:8px 10px;font-size:13px;font-family:inherit;background:#fff;color:var(--ink);outline:0}
+    .m-field input:focus,.m-field select:focus,.m-field textarea:focus{border-color:var(--green)}
+    .m-field textarea{resize:vertical;line-height:1.5}
+
     /* ---------- modal & toast ---------- */
     .modal{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:100;padding:18px}
     .modal-card{background:#fff;border-radius:12px;max-width:640px;width:100%;max-height:86vh;overflow:auto;padding:20px;box-shadow:0 30px 60px rgba(15,23,42,.25)}
@@ -373,7 +380,8 @@
     lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
     refresh:'<path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4v6h-6"/>',
     trend:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
-    inbox:'<path d="M3 13l3-8h12l3 8v6H3v-6z"/><path d="M3 13h5l1 2h6l1-2h5"/>'
+    inbox:'<path d="M3 13l3-8h12l3 8v6H3v-6z"/><path d="M3 13h5l1 2h6l1-2h5"/>',
+    layout:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>'
   };
   function icon(name, cls){
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"'+(cls?' class="'+cls+'"':'')+'>'+(ICONS[name]||'')+'</svg>';
@@ -386,6 +394,7 @@
     {id:'pro',       label:'Pro Subscriptions', short:'Pro', icon:'pro', tab:true},
     {id:'users',     label:'Users & Activity', short:'Users', icon:'users', tab:true},
     {id:'prereg',    label:'Pre-Registrations', icon:'inbox'},
+    {id:'website',   label:'Website Content', icon:'layout'},
     {id:'ads',       label:'Ads & Broadcasts', icon:'megaphone'},
     {id:'moderation',label:'Moderation & Support', icon:'shield'},
     {id:'regions',   label:'Regional Circles', icon:'globe'},
@@ -395,13 +404,14 @@
   const SEARCH_PLACEHOLDER = {
     analytics:'Search tracks...', catalog:'Search catalog...', artists:'Search artists...',
     users:'Search users...', ads:'Search campaigns...', moderation:'Search tickets...',
-    regions:'Search regions...', royalties:'Search labels...', prereg:'Search pre-registered users...'
+    regions:'Search regions...', royalties:'Search labels...', prereg:'Search pre-registered users...',
+    website:'Filter content...'
   };
 
   const state = {
     view:'analytics', range:'30d', usersRange:'30d', search:'', catalogTab:'all', modFilter:'All',
     overview:null, users:[], catalog:null, artists:null, ads:null, moderation:null,
-    regions:null, royalties:null, prereg:null, settings:{}, activity:[]
+    regions:null, royalties:null, prereg:null, site:null, pro:null, settings:{}, activity:[]
   };
 
   /* ---------- storage / api ---------- */
@@ -707,18 +717,9 @@
   }
 
   function renderPro(){
-    const tiers = [
-      {name:'Pro Individual', price:'₹99 / mo', desc:'Ad-free listening, 320kbps AAC audio, offline downloads &amp; JioTunes'},
-      {name:'Pro Duo', price:'₹139 / mo', desc:'2 linked accounts with shared Duo Mix &amp; cross-device sync'},
-      {name:'Pro Family (6)', price:'₹179 / mo', desc:'Up to 6 family profiles, explicit content filter &amp; shared library'},
-      {name:'Pro Student', price:'₹49 / mo', desc:'Verified campus plan via .edu.in &amp; SheerID eligibility check'}
-    ];
-    const checklist = [
-      ['UPI AutoPay & Razorpay','Recurring mandate creation, webhook retries & GST invoices','Payments Eng','In Sandbox','chip-amber','Phase 1'],
-      ['Offline DRM & 320kbps','Encrypted local download cache & lossless audio tiering','Audio Core','QA Testing','chip-blue','Phase 1'],
-      ['Promo & Coupon Engine','SAAVN50, JIOFEST90 & CAMPUS49 eligibility rules','Growth Ops','Planned','chip-grey','Phase 2'],
-      ['Apple & Google Play IAP','StoreKit 2 & Play Billing v7 server receipt sync','Mobile Apps','Planned','chip-grey','Phase 2']
-    ];
+    const pdata = state.pro || {tiers:[], checklist:[]};
+    const tiers = (pdata.tiers || []).map(t => ({name:t.name, price:t.price, desc:t.description || ''}));
+    const checklist = (pdata.checklist || []).map(r => [r.module, r.scope || '', r.owner || '', r.stage || '', r.chip || 'chip-grey', r.milestone || '']);
     let html = pageHead('Saavan Pro &amp; Membership',
       'Paid memberships, UPI AutoPay billing, and promo campaigns are in pre-launch staging. All listeners are currently on the Free tier.',
       '<button class="btn btn-primary" id="notifyOps">' + icon('bell') + 'Notify Ops on Launch</button>');
@@ -734,16 +735,18 @@
     html += '<div class="tier-grid">';
     tiers.forEach(t => {
       html += '<div class="tier"><div class="tier-top"><b>' + esc(t.name) + '</b><span class="chip chip-amber">Coming Soon</span></div>' +
-        '<div class="tier-price">' + t.price + '</div><p>' + t.desc + '</p></div>';
+        '<div class="tier-price">' + esc(t.price) + '</div><p>' + esc(t.desc) + '</p></div>';
     });
     html += '</div>';
 
     html += '<div class="section-title"><h2>Pre-launch rollout checklist</h2></div>';
     html += '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Module</th><th>Scope</th><th>Owner</th><th>Stage</th><th>Milestone</th></tr></thead><tbody>';
     checklist.forEach(r => {
-      html += '<tr><td class="cell-title">' + r[0] + '</td><td class="muted">' + r[1] + '</td><td>' + r[2] + '</td>' +
-        '<td><span class="chip ' + r[4] + '">' + r[3] + '</span></td><td>' + r[5] + '</td></tr>';
+      html += '<tr><td class="cell-title">' + esc(r[0]) + '</td><td class="muted">' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td>' +
+        '<td><span class="chip ' + esc(r[4]) + '">' + esc(r[3]) + '</span></td><td>' + esc(r[5]) + '</td></tr>';
     });
+    if(!checklist.length) html = html.replace('</tbody></table></div>', emptyRow(5, 'No rollout checklist items yet.') + '</tbody></table></div>');
+    if(!tiers.length) html += '<div class="empty">No membership tiers configured yet.</div>';
     html += '</tbody></table></div>';
     return html;
   }
@@ -756,7 +759,8 @@
     const liveCount = (d.campaigns||[]).filter(c => c.status === 'Live').length;
 
     let html = pageHead('Audio ads &amp; push broadcasts',
-      'Manage Free-tier audio &amp; display ad sponsors and send in-app broadcasts for new releases');
+      'Manage Free-tier audio &amp; display ad sponsors and send in-app broadcasts for new releases',
+      '<button class="btn btn-primary" id="addCampaign">' + icon('megaphone') + 'Add Campaign</button>');
 
     html += '<div class="kpi-grid">';
     html += kpiCard({label:'Active campaigns', value:fmt(liveCount), note:(d.campaigns||[]).length + ' total campaigns', icon:'megaphone', tone:'green'});
@@ -808,7 +812,8 @@
     const list = all.filter(t => (f === 'All' || (f === 'Open' ? (t.status === 'Open' || t.status === 'Pending') : t.status !== 'Open' && t.status !== 'Pending')) && matches(state.search, [t.target, t.category, t.summary]));
 
     let html = pageHead('Trust, safety, DMCA &amp; support',
-      'Review copyright takedowns, abusive user reports, and support appeals');
+      'Review copyright takedowns, abusive user reports, and support appeals',
+      '<button class="btn btn-primary" id="addTicket">' + icon('shield') + 'New Ticket</button>');
 
     html += '<div class="kpi-grid">';
     html += kpiCard({label:'Open tickets', value:fmt(open), note:'Awaiting moderation review', icon:'shield', tone:'red'});
@@ -844,7 +849,8 @@
     const avgLat = d.regions && d.regions.length ? Math.round(d.regions.reduce((s,r)=>s+n(r.latency_ms),0) / d.regions.length) : 0;
 
     let html = pageHead('Regional circles, languages &amp; CDN edge nodes',
-      'Configure regional home-feed curation, language weights, geo-licensing, and streaming edge latency across India &amp; diaspora');
+      'Configure regional home-feed curation, language weights, geo-licensing, and streaming edge latency across India &amp; diaspora',
+      '<button class="btn btn-primary" id="addCircle">' + icon('globe') + 'Add Circle</button>');
 
     html += '<div class="kpi-grid">';
     html += kpiCard({label:'Active circles', value:fmt(list.length), note:'Regional feed circles live', icon:'globe', tone:'green'});
@@ -876,7 +882,8 @@
     const pending = (d.agreements||[]).length - settled;
 
     let html = pageHead('Royalties, record labels &amp; monthly payouts',
-      'Per-stream payout calculations, label settlement batches, GST/TDS compliance, and independent artist payouts');
+      'Per-stream payout calculations, label settlement batches, GST/TDS compliance, and independent artist payouts',
+      '<button class="btn btn-primary" id="addAgreement">' + icon('receipt') + 'Add Agreement</button>');
 
     html += '<div class="kpi-grid">';
     html += kpiCard({label:'Monthly royalty pool', value:'₹' + n(totalPayout).toLocaleString('en-IN'), note:'Across ' + (d.agreements||[]).length + ' label agreements', icon:'receipt', tone:'green'});
@@ -965,10 +972,83 @@
     return html;
   }
 
+  function renderWebsite(){
+    const site = state.site || {sections:{}, stats:{}};
+    const s = site.sections || {};
+    const stats = site.stats || {};
+    const hero = s.hero || {};
+    const roadmap = s.roadmap || {};
+    const download = s.download || {};
+    const devinfo = s.devinfo || {};
+    const arr = v => Array.isArray(v) ? v : [];
+    const features = arr(s.features), callouts = arr(s.callouts), setup = arr(s.setup), preview = arr(s.preview), faq = arr(s.faq);
+    const field = (id, label, val, multi) => '<label class="m-field"><span>' + label + '</span>' +
+      (multi ? '<textarea id="' + id + '" rows="3">' + esc(val) + '</textarea>' : '<input id="' + id + '" type="text" value="' + esc(val) + '">') + '</label>';
+    const pair = (aId, aLabel, aVal, bId, bLabel, bVal) =>
+      '<div class="form-grid">' + field(aId, aLabel, aVal) + field(bId, bLabel, bVal) + '</div>';
+
+    let html = pageHead('Website content &amp; visitor stats',
+      'Landing page text comes from the server database. Edit it here and save to update the live website.',
+      '<button class="btn btn-primary" id="saveSite">' + icon('shield') + 'Save Website</button>');
+
+    html += '<div class="kpi-grid">';
+    html += kpiCard({label:'Total site visits', value:fmt(stats.totalVisits||0), note:'Landing page loads', icon:'chart', tone:'green'});
+    html += kpiCard({label:'Visits today', value:fmt(stats.todayVisits||0), note:'Since midnight', icon:'trend', tone:'green'});
+    html += kpiCard({label:'Visits (7 days)', value:fmt(stats.weekVisits||0), note:'Last week', icon:'globe', tone:'blue'});
+    html += kpiCard({label:'Content sections', value:fmt(Object.keys(s).length), note:'Stored in database', icon:'layout', tone:'amber'});
+    html += '</div>';
+
+    html += '<div class="card" style="margin-bottom:16px"><div class="card-head"><div><h2>Hero section</h2><p class="card-sub">Top banner of the landing page</p></div></div>' +
+      pair('wsBadge','Badge text', hero.badge || '', 'wsNote','Small note below buttons', hero.note || '') +
+      field('wsLead','Lead paragraph', hero.lead || '', true) +
+      field('wsTitle','Headline (HTML allowed)', hero.titleHtml || '', true) + '</div>';
+
+    html += '<div class="card" style="margin-bottom:16px"><div class="card-head"><div><h2>Callouts &amp; features</h2><p class="card-sub">Three highlight items and three feature cards</p></div></div>';
+    for(let i = 0; i < 3; i++){
+      const c = callouts[i] || {}, f = features[i] || {};
+      html += pair('clTitle'+i, 'Callout ' + (i+1) + ' title', c.title || '', 'clText'+i, 'Callout ' + (i+1) + ' text', c.text || '');
+      html += pair('fTitle'+i, 'Feature ' + (i+1) + ' title', f.title || '', 'fText'+i, 'Feature ' + (i+1) + ' text', f.text || '');
+    }
+    html += '</div>';
+
+    html += '<div class="card" style="margin-bottom:16px"><div class="card-head"><div><h2>Roadmap, setup steps &amp; app preview</h2><p class="card-sub">One item per line for lists</p></div></div>' +
+      field('wsRoadServer','Working now on the server (one per line)', arr(roadmap.server).join('\n'), true) +
+      field('wsRoadApp','Coming soon in the app (one per line)', arr(roadmap.app).join('\n'), true);
+    for(let i = 0; i < 3; i++){
+      const st = setup[i] || {}, pv = preview[i] || {};
+      html += pair('stTitle'+i, 'Step ' + (i+1) + ' title', st.title || '', 'stText'+i, 'Step ' + (i+1) + ' text', st.text || '');
+      html += pair('pvLabel'+i, 'Preview tab ' + (i+1) + ' label', pv.label || '', 'pvDesc'+i, 'Preview tab ' + (i+1) + ' description', pv.desc || '');
+    }
+    html += '</div>';
+
+    html += '<div class="card" style="margin-bottom:16px"><div class="card-head"><div><h2>Download section &amp; developer info</h2></div></div>' +
+      pair('wsDlTitle','Download title', download.title || '', 'wsDevTitle','Developer title', devinfo.title || '') +
+      field('wsDlLead','Download lead text', download.lead || '') +
+      field('wsDlSteps','Installation steps (one per line)', arr(download.steps).join('\n'), true) +
+      field('wsDevBio','Developer bio', devinfo.bio || '', true) + '</div>';
+
+    html += '<div class="card" style="margin-bottom:16px"><div class="card-head"><div><h2>FAQ</h2><p class="card-sub">Common questions shown on the landing page</p></div></div>';
+    for(let i = 0; i < 3; i++){
+      const q = faq[i] || {};
+      html += field('wsFaqQ'+i, 'Question ' + (i+1), q.q || '');
+      html += field('wsFaqA'+i, 'Answer ' + (i+1), q.a || '', true);
+    }
+    html += '</div>';
+
+    const visits = (site.recentVisits || []).filter(v => matches(state.search, [v.path, v.referrer]));
+    html += '<div class="section-title"><h2>Recent website visits</h2><span class="count">' + visits.length + ' visits</span></div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Page</th><th>Referrer</th><th>Time</th></tr></thead><tbody>';
+    if(!visits.length) html += emptyRow(3, 'No website visits recorded yet.');
+    visits.forEach(v => {
+      html += '<tr><td class="cell-title">' + esc(v.path || '/') + '</td><td class="muted">' + esc(v.referrer || 'Direct') + '</td><td class="muted">' + esc(fmtDateTime(v.created_at)) + '</td></tr>';
+    });
+    html += '</tbody></table></div>';
+    return html;
+  }
+
   const RENDERERS = {
     analytics: renderAnalytics, catalog: renderCatalog, artists: renderArtists, pro: renderPro,
     users: renderUsers, ads: renderAds, moderation: renderModeration, regions: renderRegions,
-    royalties: renderRoyalties, prereg: renderPrereg, settings: renderSettings
+    royalties: renderRoyalties, prereg: renderPrereg, website: renderWebsite, settings: renderSettings
   };
 
   /* ---------- render shell ---------- */
@@ -1036,6 +1116,71 @@
     if(refresh) refresh.onclick = async () => { try{ await loadCatalog(); render(); toast('Catalog refreshed'); }catch(e){ toast(e.message); } };
     const save = root.querySelector('#saveSettings');
     if(save) save.onclick = saveSettings;
+    const saveSiteBtn = root.querySelector('#saveSite');
+    if(saveSiteBtn) saveSiteBtn.onclick = saveSite;
+    const addCampaign = root.querySelector('#addCampaign');
+    if(addCampaign) addCampaign.onclick = () => {
+      openModal('<div class="modal-head"><h3>Add ad campaign</h3><button class="modal-close" aria-label="Close">✕</button></div>' +
+        '<label class="m-field"><span>Brand</span><input id="mcBrand" type="text" placeholder="Brand name"></label>' +
+        '<label class="m-field"><span>Format</span><input id="mcFormat" type="text" placeholder="Audio pre-roll / Banner"></label>' +
+        '<label class="m-field"><span>Targeting</span><input id="mcTargeting" type="text" placeholder="Hindi belt · Free tier"></label>' +
+        '<div class="form-grid"><label class="m-field"><span>Impressions</span><input id="mcImpressions" type="number" value="0"></label>' +
+        '<label class="m-field"><span>Spend (₹)</span><input id="mcSpend" type="number" value="0"></label></div>' +
+        '<label class="m-field"><span>Status</span><select id="mcStatus"><option>Live</option><option>Paused</option></select></label>' +
+        '<button class="btn btn-primary full" id="mcSave">Save Campaign</button>');
+      $('mcSave').onclick = async () => {
+        try{
+          await api('/api/admin/ads', {method:'POST', body:{brand:$('mcBrand').value, format:$('mcFormat').value, targeting:$('mcTargeting').value, impressions:$('mcImpressions').value, spend:$('mcSpend').value, status:$('mcStatus').value}});
+          closeModal(); await loadAds(); render(); toast('Campaign added');
+        }catch(e){ toast(e.message); }
+      };
+    };
+    const addTicket = root.querySelector('#addTicket');
+    if(addTicket) addTicket.onclick = () => {
+      openModal('<div class="modal-head"><h3>New moderation ticket</h3><button class="modal-close" aria-label="Close">✕</button></div>' +
+        '<label class="m-field"><span>Target (track, artist or user)</span><input id="mtTarget" type="text" placeholder="Track #12 / @user"></label>' +
+        '<label class="m-field"><span>Category</span><select id="mtCategory"><option>Copyright / DMCA</option><option>Abusive content</option><option>Support appeal</option><option>Other</option></select></label>' +
+        '<label class="m-field"><span>Summary</span><textarea id="mtSummary" rows="3" placeholder="What happened?"></textarea></label>' +
+        '<button class="btn btn-primary full" id="mtSave">Create Ticket</button>');
+      $('mtSave').onclick = async () => {
+        try{
+          await api('/api/admin/moderation', {method:'POST', body:{target:$('mtTarget').value, category:$('mtCategory').value, summary:$('mtSummary').value}});
+          closeModal(); await loadModeration(); render(); toast('Ticket created');
+        }catch(e){ toast(e.message); }
+      };
+    };
+    const addCircle = root.querySelector('#addCircle');
+    if(addCircle) addCircle.onclick = () => {
+      openModal('<div class="modal-head"><h3>Add regional circle</h3><button class="modal-close" aria-label="Close">✕</button></div>' +
+        '<label class="m-field"><span>Region</span><input id="mrRegion" type="text" placeholder="Maharashtra"></label>' +
+        '<label class="m-field"><span>Primary languages</span><input id="mrLang" type="text" placeholder="Marathi, Hindi"></label>' +
+        '<div class="form-grid"><label class="m-field"><span>Active listeners</span><input id="mrListeners" type="number" value="0"></label>' +
+        '<label class="m-field"><span>Avg hrs / user</span><input id="mrHours" type="number" step="0.1" value="0"></label></div>' +
+        '<div class="form-grid"><label class="m-field"><span>Edge latency (ms)</span><input id="mrLatency" type="number" value="0"></label>' +
+        '<label class="m-field"><span>CDN status</span><select id="mrStatus"><option>Healthy</option><option>Degraded</option></select></label></div>' +
+        '<button class="btn btn-primary full" id="mrSave">Save Circle</button>');
+      $('mrSave').onclick = async () => {
+        try{
+          await api('/api/admin/regions', {method:'POST', body:{region:$('mrRegion').value, languages:$('mrLang').value, listeners:$('mrListeners').value, avg_hours:$('mrHours').value, latency_ms:$('mrLatency').value, status:$('mrStatus').value}});
+          closeModal(); await loadAll(); toast('Regional circle added');
+        }catch(e){ toast(e.message); }
+      };
+    };
+    const addAgreement = root.querySelector('#addAgreement');
+    if(addAgreement) addAgreement.onclick = () => {
+      openModal('<div class="modal-head"><h3>Add royalty agreement</h3><button class="modal-close" aria-label="Close">✕</button></div>' +
+        '<label class="m-field"><span>Record label / aggregator</span><input id="mroyLabel" type="text" placeholder="Label name"></label>' +
+        '<div class="form-grid"><label class="m-field"><span>30d streams</span><input id="mroyStreams" type="number" value="0"></label>' +
+        '<label class="m-field"><span>Payout due (₹)</span><input id="mroyPayout" type="number" value="0"></label></div>' +
+        '<label class="m-field"><span>Tax / GST status</span><input id="mroyTax" type="text" placeholder="GST verified"></label>' +
+        '<button class="btn btn-primary full" id="mroySave">Save Agreement</button>');
+      $('mroySave').onclick = async () => {
+        try{
+          await api('/api/admin/royalties', {method:'POST', body:{label:$('mroyLabel').value, streams:$('mroyStreams').value, payout:$('mroyPayout').value, tax_status:$('mroyTax').value}});
+          closeModal(); await loadRoyalties(); render(); toast('Royalty agreement added');
+        }catch(e){ toast(e.message); }
+      };
+    };
     const notify = root.querySelector('#notifyOps');
     if(notify) notify.onclick = async () => {
       try{
@@ -1116,6 +1261,32 @@
     if(btn) btn.disabled = false;
   }
 
+  async function saveSite(){
+    const root = $('viewRoot');
+    const g = id => { const el = root.querySelector('#' + id); return el ? el.value : ''; };
+    const lines = v => String(v || '').split('\n').map(x => x.trim()).filter(Boolean);
+    const prev = (state.site && state.site.sections && Array.isArray(state.site.sections.preview)) ? state.site.sections.preview : [];
+    const payload = {
+      hero: {badge:g('wsBadge'), titleHtml:g('wsTitle'), lead:g('wsLead'), note:g('wsNote')},
+      callouts: [0,1,2].map(i => ({title:g('clTitle'+i), text:g('clText'+i)})),
+      features: [0,1,2].map(i => ({title:g('fTitle'+i), text:g('fText'+i)})),
+      roadmap: {server: lines(g('wsRoadServer')), app: lines(g('wsRoadApp'))},
+      setup: [0,1,2].map(i => ({title:g('stTitle'+i), text:g('stText'+i)})),
+      preview: [0,1,2].map(i => ({label:g('pvLabel'+i), screen:(prev[i] && prev[i].screen) || 'assets/screens/home.png', desc:g('pvDesc'+i)})),
+      download: {title:g('wsDlTitle'), lead:g('wsDlLead'), steps: lines(g('wsDlSteps'))},
+      devinfo: {title:g('wsDevTitle'), bio:g('wsDevBio')},
+      faq: [0,1,2].map(i => ({q:g('wsFaqQ'+i), a:g('wsFaqA'+i)}))
+    };
+    const btn = root.querySelector('#saveSite');
+    if(btn) btn.disabled = true;
+    try{
+      await api('/api/admin/site', {method:'PUT', body:{sections:payload}});
+      if(state.site) state.site.sections = payload;
+      toast('Website content saved to server');
+    }catch(e){ toast(e.message); }
+    if(btn) btn.disabled = false;
+  }
+
   function updateAlerts(){
     const pendingArtists = ((state.artists && state.artists.totals && state.artists.totals.pending) || 0);
     const openTickets = ((state.moderation && state.moderation.tickets) || []).filter(t => t.status === 'Open' || t.status === 'Pending').length;
@@ -1186,7 +1357,9 @@
         api('/api/admin/royalties'),
         api('/api/admin/settings'),
         api('/api/admin/activity?range=' + encodeURIComponent(state.range)),
-        api('/api/admin/preregistrations')
+        api('/api/admin/preregistrations'),
+        api('/api/admin/site'),
+        api('/api/admin/pro')
       ]);
       state.overview = results[0];
       state.users = results[1] || [];
@@ -1199,6 +1372,8 @@
       state.settings = (results[8] && results[8].settings) || {};
       state.activity = (results[9] && results[9].series) || [];
       state.prereg = results[10];
+      state.site = results[11];
+      state.pro = results[12];
       $('liveText').textContent = 'LIVE';
       render();
     }catch(e){

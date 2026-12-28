@@ -1,0 +1,58 @@
+package com.saavan.server.spring.site;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Public website backend: content served from the database and visit tracking. */
+@RestController
+public class SiteController {
+
+    private final JdbcTemplate jdbc;
+    private final ObjectMapper mapper;
+
+    public SiteController(JdbcTemplate jdbc, ObjectMapper mapper) {
+        this.jdbc = jdbc;
+        this.mapper = mapper;
+    }
+
+    @GetMapping("/api/site/content")
+    public Map<String, Object> content() {
+        Map<String, Object> sections = new LinkedHashMap<>();
+        List<Map<String, Object>> rows = jdbc.queryForList("SELECT key, value FROM site_content ORDER BY key");
+        for (Map<String, Object> row : rows) {
+            String key = String.valueOf(row.get("key"));
+            String value = row.get("value") == null ? "" : String.valueOf(row.get("value"));
+            try {
+                sections.put(key, mapper.readValue(value, Object.class));
+            } catch (Exception e) {
+                sections.put(key, value);
+            }
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("sections", sections);
+        out.put("generatedAt", java.time.Instant.now().toString());
+        return out;
+    }
+
+    @PostMapping("/api/site/visit")
+    public Map<String, Object> visit(@RequestBody(required = false) Map<String, Object> body,
+                                     HttpServletRequest req) {
+        String path = body == null || body.get("path") == null ? "/" : String.valueOf(body.get("path")).trim();
+        if (path.isEmpty()) path = "/";
+        if (path.length() > 200) path = path.substring(0, 200);
+        String ref = req.getHeader("Referer");
+        if (ref != null && ref.length() > 300) ref = ref.substring(0, 300);
+        jdbc.update("INSERT INTO site_visits (path, referrer) VALUES (?,?)", path, ref);
+        Long total = jdbc.queryForObject("SELECT COUNT(*) FROM site_visits", Long.class);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("ok", true);
+        out.put("visits", total == null ? 0L : total);
+        return out;
+    }
+}
