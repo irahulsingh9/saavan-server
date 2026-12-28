@@ -937,7 +937,7 @@
     fetch('/api/assistant/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:t})})
       .then(function(r){return r.json();})
       .then(function(d){addMsg(d.reply||'Sorry, try again.',true);})
-      .catch(function(){addMsg('Connection error. Try again.',true);});
+      .catch(function(){addMsg('Connection issue. Please try again in a moment. For quick help: login OTP, music playback, playlists, downloads, settings, admin dashboard.',true);});
   }
   send.onclick=sendMsg;
   input.onkeypress=function(e){if(e.key==='Enter')sendMsg();};

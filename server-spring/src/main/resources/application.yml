@@ -39,4 +39,4 @@ saavan:
   otp:
     hmac-key: ${SAAVAN_OTP_HMAC_KEY}
   admin:
-    key: ${SAAVAN_ADMIN_KEY:769e8c7be222ea6ea35f89f48b8c9b2d0989aae78cf1a9ef690c596660048f4f}
+    key: ${SAAVAN_ADMIN_KEY:}

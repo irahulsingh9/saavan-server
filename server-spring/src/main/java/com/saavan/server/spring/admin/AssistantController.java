@@ -10,37 +10,59 @@ import java.util.*;
 @RequestMapping("/api/assistant")
 public class AssistantController {
 
-    private static final String AI_SERVICE_URL = System.getenv().getOrDefault("SAAVAN_AI_URL", "");
+    private static final String AI_SERVICE_URL = System.getenv().getOrDefault("SAAVAN_AI_URL", "").trim();
+    private static final String AI_API_KEY = System.getenv().getOrDefault("SAAVAN_AI_API_KEY", "").trim();
+    private static final String AI_MODEL = System.getenv().getOrDefault("SAAVAN_AI_MODEL", "gpt-4o-mini").trim();
+    private static final String SYSTEM_PROMPT = "You are Saavan Assistant, the official support assistant for Saavan Music (a self-hosted music server and Android app). " +
+        "Be friendly, clear, and practical. Help users with app login/OTP, music playback, playlists, favorites, downloads, settings, profile, privacy, troubleshooting, admin dashboard, website, and server setup. " +
+        "If a question is outside Saavan, still answer helpfully and politely, then suggest how it relates to Saavan when relevant. " +
+        "Never ask for passwords, OTPs, admin keys, or secret tokens. Do not invent private user data. Keep answers concise but complete.";
+
     private final RestTemplate restTemplate = new RestTemplate();
 
     @PostMapping("/chat")
     public Map<String, Object> chat(@RequestBody Map<String, String> body) {
-        String message = body.getOrDefault("message", "").trim();
+        String message = body == null ? "" : body.getOrDefault("message", "").trim();
+        if (message.length() > 1000) message = message.substring(0, 1000);
         String reply = null;
+        String mode = "rules";
 
-        // Try LLM service if configured
+        // Try LLM service if configured (OpenAI-compatible /v1/chat/completions).
         if (!AI_SERVICE_URL.isEmpty()) {
             try {
-                Map<String, Object> llmBody = Map.of(
-                    "messages", List.of(Map.of("role", "user", "content", message)),
-                    "max_tokens", 256,
-                    "temperature", 0.7
-                );
+                Map<String, Object> llmBody = new LinkedHashMap<>();
+                llmBody.put("model", AI_MODEL);
+                llmBody.put("messages", List.of(
+                    Map.of("role", "system", "content", SYSTEM_PROMPT),
+                    Map.of("role", "user", "content", message)
+                ));
+                llmBody.put("max_tokens", 350);
+                llmBody.put("temperature", 0.4);
+
                 HttpHeaders headers = new HttpHeaders();
                 headers.setContentType(MediaType.APPLICATION_JSON);
+                if (!AI_API_KEY.isEmpty()) {
+                    headers.setBearerAuth(AI_API_KEY);
+                }
                 HttpEntity<Map<String, Object>> entity = new HttpEntity<>(llmBody, headers);
-                ResponseEntity<Map> response = restTemplate.postForEntity(AI_SERVICE_URL + "/v1/chat/completions", entity, Map.class);
+                String url = AI_SERVICE_URL.endsWith("/") ? AI_SERVICE_URL + "v1/chat/completions" : AI_SERVICE_URL + "/v1/chat/completions";
+                ResponseEntity<Map> response = restTemplate.postForEntity(url, entity, Map.class);
                 if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
-                    List<Map<String, Object>> choices = (List<Map<String, Object>>) response.getBody().get("choices");
-                    if (choices != null && !choices.isEmpty()) {
-                        Map<String, Object> msg = (Map<String, Object>) choices.get(0).get("message");
-                        if (msg != null) {
-                            reply = (String) msg.get("content");
+                    Object choicesObj = response.getBody().get("choices");
+                    if (choicesObj instanceof List<?> choices && !choices.isEmpty()) {
+                        Object first = choices.get(0);
+                        if (first instanceof Map<?, ?> choice) {
+                            Object msgObj = choice.get("message");
+                            if (msgObj instanceof Map<?, ?> msgMap) {
+                                Object content = msgMap.get("content");
+                                if (content != null) reply = String.valueOf(content).trim();
+                            }
                         }
                     }
                 }
+                if (reply != null && !reply.isBlank()) mode = "ai";
             } catch (Exception e) {
-                // Fall through to rule-based
+                // Fall through to rule-based response.
             }
         }
 
@@ -48,7 +70,7 @@ public class AssistantController {
             reply = respond(message.toLowerCase().trim());
         }
 
-        return Map.of("reply", reply, "assistant", "Saavan Virtual Assistant");
+        return Map.of("reply", reply, "assistant", "Saavan Virtual Assistant", "mode", mode);
     }
 
     @GetMapping("/topics")
