@@ -384,6 +384,7 @@
     overflow: hidden; background: #141230;
   }
   .phone img { display: block; width: 100%; height: auto; }
+  .phone video { display: block; width: 100%; height: auto; }
 
   /* 04 Download */
   .s-download { padding-top: 80px; }
@@ -890,7 +891,7 @@
         <p class="sec-tag">03 / App preview</p>
         <h2 class="sec-title">Take a look inside.</h2>
         <div class="preview-tabs" role="tablist" aria-label="App screens">
-          <button class="ptab active" type="button" data-screen="assets/screens/home.png" data-desc="See the Android app's home screen and get a feel for how Saavan organizes your listening. Scroll inside the phone to see more.">Home</button>
+          <button class="ptab active" type="button" data-screen="assets/app-preview.mp4" data-desc="Watch the Saavan Android app in action across login, onboarding, home, profile and settings.">App tour</button>
           <button class="ptab" type="button" data-screen="assets/screens/library.png" data-desc="Your whole collection in one place. Browse your library, search tracks, and open any album or playlist.">Library</button>
           <button class="ptab" type="button" data-screen="assets/screens/profile.png" data-desc="Your profile, listening stats and settings. Sign in with your phone number and one-time code.">Profile</button>
         </div>
@@ -902,7 +903,8 @@
       </div>
       <div class="preview-card">
         <div class="phone">
-          <img id="phoneScreen" src="assets/screens/home.png" alt="Saavan Android app home screen" width="390" height="1504">
+          <img id="phoneScreenImg" src="assets/screens/home.png" alt="Saavan Android app home screen" width="390" height="1504">
+          <video id="phoneScreenVideo" src="assets/app-preview.mp4" autoplay muted loop playsinline hidden width="390"></video>
         </div>
       </div>
     </div>
@@ -1162,16 +1164,29 @@
       });
     });
     var tabs = document.querySelectorAll('.ptab');
-    var screen = document.getElementById('phoneScreen');
+    var img = document.getElementById('phoneScreenImg');
+    var video = document.getElementById('phoneScreenVideo');
     var desc = document.getElementById('previewDesc');
+    function showPreview(src){
+      if(!src) return;
+      if(String(src).toLowerCase().endsWith('.mp4')){
+        if(img) img.hidden = true;
+        if(video){ video.hidden = false; if(video.getAttribute('src') !== src){ video.src = src; } video.play().catch(function(){}); }
+      } else {
+        if(video){ video.pause(); video.hidden = true; }
+        if(img){ img.hidden = false; img.src = src; }
+      }
+    }
     tabs.forEach(function (tab) {
       tab.addEventListener('click', function () {
         tabs.forEach(function (t) { t.classList.remove('active'); });
         tab.classList.add('active');
-        if (screen) screen.src = tab.getAttribute('data-screen');
+        showPreview(tab.getAttribute('data-screen'));
         if (desc) desc.textContent = tab.getAttribute('data-desc');
       });
     });
+    var activeTab = document.querySelector('.ptab.active') || tabs[0];
+    if(activeTab) showPreview(activeTab.getAttribute('data-screen'));
   })();
 </script>
 <script>
@@ -1383,8 +1398,19 @@
       var active = document.querySelector('.preview-tabs .ptab.active') || tabs[0];
       var desc = document.getElementById('previewDesc');
       if(desc && active) text(desc, active.getAttribute('data-desc'));
-      var img = document.getElementById('phoneScreen');
-      if(img && active && active.getAttribute('data-screen')) img.src = active.getAttribute('data-screen');
+      var img = document.getElementById('phoneScreenImg');
+      var video = document.getElementById('phoneScreenVideo');
+      function showPreview(src){
+        if(!src) return;
+        if(String(src).toLowerCase().endsWith('.mp4')){
+          if(img) img.hidden = true;
+          if(video){ video.hidden = false; if(video.getAttribute('src') !== src){ video.src = src; } video.play().catch(function(){}); }
+        } else {
+          if(video){ video.pause(); video.hidden = true; }
+          if(img){ img.hidden = false; img.src = src; }
+        }
+      }
+      if(active && active.getAttribute('data-screen')) showPreview(active.getAttribute('data-screen'));
     }
     if(sections.download){
       var dc = document.querySelector('.s-download .download-card');

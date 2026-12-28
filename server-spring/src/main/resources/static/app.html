@@ -8,14 +8,9 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: system-ui, sans-serif; background: #0a0a1a; color: #fff; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 20px; }
   h1 { margin-bottom: 20px; font-size: 24px; }
-  .phone { width: 320px; height: 640px; border-radius: 40px; background: linear-gradient(160deg, #262640, #10101d); border: 1px solid rgba(255,255,255,0.14); box-shadow: 0 40px 90px rgba(0,0,0,0.65); padding: 12px; }
-  .screen { height: 100%; border-radius: 30px; overflow: hidden; position: relative; background: #12121f; }
-  .screen img { width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0; opacity: 0; transition: opacity 0.4s; }
-  .screen img.active { opacity: 1; }
-  .nav { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; justify-content: center; max-width: 600px; }
-  .nav button { padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.08); color: #fff; cursor: pointer; font-size: 12px; }
-  .nav button.active { background: #34d399; color: #000; border-color: #34d399; }
-  .nav button:hover { background: rgba(255,255,255,0.15); }
+  .phone { width: 320px; border-radius: 40px; background: linear-gradient(160deg, #262640, #10101d); border: 1px solid rgba(255,255,255,0.14); box-shadow: 0 40px 90px rgba(0,0,0,0.65); padding: 12px; }
+  .screen { border-radius: 30px; overflow: hidden; background: #12121f; }
+  .screen video { width: 100%; height: auto; display: block; }
   .info { margin-top: 16px; color: #b7bddb; font-size: 14px; text-align: center; }
   a { color: #34d399; }
 </style>
@@ -23,52 +18,12 @@
 <body>
 <h1>Saavan App Preview</h1>
 <div class="phone">
-  <div class="screen" id="screen">
-    <img src="/assets/screens/splash.png" class="active" alt="Splash">
-    <img src="/assets/screens/home.png" alt="Home">
-    <img src="/assets/screens/library.png" alt="Library">
-    <img src="/assets/screens/personal-info.png" alt="Personal Info">
-    <img src="/assets/screens/profile.png" alt="Profile">
-    <img src="/assets/screens/profile-complete.png" alt="Profile Complete">
-    <img src="/assets/screens/genres.png" alt="Genres">
+  <div class="screen">
+    <video src="/assets/app-preview.mp4" autoplay muted loop playsinline></video>
   </div>
 </div>
-<div class="nav" id="nav"></div>
 <div class="info">
-  <p>Use buttons below to switch screens. <a href="/">Back to main site</a></p>
+  <p>Watch the Saavan Android app in action. <a href="/">Back to main site</a></p>
 </div>
-<script>
-  const screens = [
-    { name: "Splash", idx: 0 },
-    { name: "Home", idx: 1 },
-    { name: "Library", idx: 2 },
-    { name: "Personal Info", idx: 3 },
-    { name: "Profile", idx: 4 },
-    { name: "Profile Complete", idx: 5 },
-    { name: "Genres", idx: 6 },
-  ];
-  const imgs = document.querySelectorAll('.screen img');
-  const nav = document.getElementById('nav');
-  let current = 0;
-
-  screens.forEach((s, i) => {
-    const btn = document.createElement('button');
-    btn.textContent = s.name;
-    if (i === 0) btn.classList.add('active');
-    btn.onclick = () => showScreen(i);
-    nav.appendChild(btn);
-  });
-
-  function showScreen(i) {
-    imgs[current].classList.remove('active');
-    nav.children[current].classList.remove('active');
-    current = i;
-    imgs[current].classList.add('active');
-    nav.children[current].classList.add('active');
-  }
-
-  // Auto-advance
-  setInterval(() => showScreen((current + 1) % screens.length), 3000);
-</script>
 </body>
 </html>

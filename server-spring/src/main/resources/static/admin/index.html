@@ -1272,7 +1272,7 @@
       features: [0,1,2].map(i => ({title:g('fTitle'+i), text:g('fText'+i)})),
       roadmap: {server: lines(g('wsRoadServer')), app: lines(g('wsRoadApp'))},
       setup: [0,1,2].map(i => ({title:g('stTitle'+i), text:g('stText'+i)})),
-      preview: [0,1,2].map(i => ({label:g('pvLabel'+i), screen:(prev[i] && prev[i].screen) || 'assets/screens/home.png', desc:g('pvDesc'+i)})),
+      preview: [0,1,2].map(i => ({label:g('pvLabel'+i), screen:(prev[i] && prev[i].screen) || (i === 0 ? 'assets/app-preview.mp4' : 'assets/screens/home.png'), desc:g('pvDesc'+i)})),
       download: {title:g('wsDlTitle'), lead:g('wsDlLead'), steps: lines(g('wsDlSteps'))},
       devinfo: {title:g('wsDevTitle'), bio:g('wsDevBio')},
       faq: [0,1,2].map(i => ({q:g('wsFaqQ'+i), a:g('wsFaqA'+i)}))
