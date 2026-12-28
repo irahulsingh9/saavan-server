@@ -253,7 +253,7 @@ public class AssistantController {
             return "Admin dashboard: open /admin on your Saavan server and unlock with SAAVAN_ADMIN_KEY. It shows users, login method, logins (24h/30d/365d), app opens (24h/30d/365d), playlists, and downloads. Privacy-safe only (no OTP/password/token/personal device data).";
 
         if (matches(msg, "download app", "apk", "install app", "android app"))
-            return "Use the Download button on the Saavan Music website. It downloads the APK directly from the website (not GitHub). Then open the APK on Android and allow install if asked.";
+            return "The Android APK is not released yet. The Download buttons on the Saavan Music website are locked until 31 December 2026, 11:59 PM IST. After that time, use the Download button on the website, open the APK on Android, and allow install if asked.";
 
         if (matches(msg, "website not showing", "google", "seo", "rank", "search"))
             return "For Google visibility: deploy latest site, keep sitemap/robots/canonical/meta live, verify in Google Search Console, submit https://saavan-server.onrender.com/sitemap.xml, and request indexing. Ranking/indexing takes time (no instant #1 guarantee).";

@@ -922,7 +922,7 @@
         </div>
         <div class="faq-item">
           <button class="faq-btn" type="button" aria-expanded="false">How do I install Saavan on Android?<svg aria-hidden="true"><use href="#icoPlus"/></svg></button>
-          <div class="faq-answer">Download the APK from this website, open it on your phone, allow installation from your browser if asked, then sign in with your phone number.</div>
+          <div class="faq-answer">The Android APK will be available on this website from 31 December 2026, 11:59 PM IST. After that, download it, open it on your phone, allow installation from your browser if asked, then sign in with your phone number.</div>
         </div>
       </div>
     </div>
@@ -991,23 +991,93 @@
   })();
   (function () {
     var ids = ['heroDownloadBtn','downloadBtn','navDownloadBtn'];
+    var st = document.getElementById('downloadStatus');
+    var lock = null; // { available, unlockAtMs, unlockLabel }
+    var tick = null;
+    function leftText(ms) {
+      var total = Math.max(0, Math.floor(ms / 1000));
+      var d = Math.floor(total / 86400), h = Math.floor((total % 86400) / 3600), m = Math.floor((total % 3600) / 60), s = total % 60;
+      if (d > 0) return d + 'd ' + h + 'h ' + m + 'm';
+      if (h > 0) return h + 'h ' + m + 'm ' + s + 's';
+      return m + 'm ' + s + 's';
+    }
+    function showStatus(text, color) {
+      if (!st) return;
+      st.style.display = 'block';
+      st.style.marginTop = '10px';
+      st.style.fontSize = '13px';
+      st.style.fontWeight = '600';
+      st.style.color = color || '#d5f5a4';
+      st.textContent = text;
+    }
+    function render() {
+      if (!lock || !st) return;
+      if (lock.available) {
+        st.style.display = 'none';
+        if (tick) { clearInterval(tick); tick = null; }
+        return;
+      }
+      var left = lock.unlockAtMs - Date.now();
+      if (left <= 0) {
+        lock.available = true;
+        render();
+        return;
+      }
+      showStatus('Download opens on ' + lock.unlockLabel + ' \u00b7 ' + leftText(left) + ' left');
+    }
+    function apply(d) {
+      var at = d && d.unlockAt ? Date.parse(d.unlockAt) : NaN;
+      lock = {
+        available: !!(d && d.available) || (isFinite(at) && at <= Date.now()),
+        unlockAtMs: isFinite(at) ? at : 0,
+        unlockLabel: (d && d.unlockLabel) || '31 Dec 2026, 11:59 PM IST'
+      };
+      render();
+      if (!lock.available && !tick) tick = setInterval(render, 1000);
+    }
+    function fetchStatus() {
+      return fetch('/api/download/status', { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(apply)
+        .catch(function () {});
+    }
+    function startDownload() {
+      var a = document.createElement('a');
+      a.href = '/downloads/saavan-app.apk';
+      a.download = 'Saavan.apk';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showStatus('Download started. If it did not start, open /downloads/saavan-app.apk on the server.', '#bfe3cf');
+    }
+    function handleClick(e) {
+      e.preventDefault();
+      var button = this;
+      var go = function () {
+        var left = lock ? lock.unlockAtMs - Date.now() : -1;
+        if (lock && (lock.available || left <= 0)) {
+          startDownload();
+          return;
+        }
+        if (lock) render();
+        else showStatus('Checking availability...', '#d5f5a4');
+        if (button && button.id !== 'downloadBtn') {
+          var sec = document.getElementById('download');
+          if (sec && sec.scrollIntoView) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      };
+      if (lock) {
+        go();
+        fetchStatus();
+      } else {
+        fetchStatus().then(go);
+      }
+    }
     ids.forEach(function (id) {
       var el = document.getElementById(id);
-      if (!el) return;
-      el.addEventListener('click', function (e) {
-        var href = el.getAttribute('href');
-        if (!href) return;
-        e.preventDefault();
-        var a = document.createElement('a');
-        a.href = href;
-        a.download = 'Saavan.apk';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        var st = document.getElementById('downloadStatus');
-        if (st) st.textContent = 'Download started. If it did not start, check /downloads/saavan-app.apk on the server.';
-      });
+      if (el) el.addEventListener('click', handleClick);
     });
+    fetchStatus();
   })();
   (function () {
     var acc = document.getElementById('roadmapAccordion');
