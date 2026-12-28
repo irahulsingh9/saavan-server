@@ -41,9 +41,9 @@ services:
       - key: SAAVAN_TRUST_PROXY
         value: "true"
       - key: SAAVAN_AI_URL
-        value: "https://api.openai.com"
+        value: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
       - key: SAAVAN_AI_MODEL
-        value: "gpt-4o-mini"
+        value: "gemini-flash-lite-latest"
       - key: SAAVAN_AI_API_KEY
         sync: false
       - key: SAAVAN_APK_UNLOCK_AT
