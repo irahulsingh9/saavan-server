@@ -98,6 +98,8 @@
   }
   a { color: inherit; text-decoration: none; }
   button { font-family: inherit; }
+  img { max-width: 100%; }
+  section[id], main[id] { scroll-margin-top: 96px; }
   .wrap { width: min(1280px, 100%); margin: 0 auto; padding: 0 48px; }
   .dot { width: 7px; height: 7px; border-radius: 50%; background: #22b573; display: inline-block; flex: 0 0 auto; }
 
@@ -125,6 +127,13 @@
   }
   .theme-toggle:hover { background: var(--soft); }
   .theme-toggle svg { width: 21px; height: 21px; }
+  .menu-toggle {
+    display: none; width: 38px; height: 38px; border-radius: 10px;
+    border: 0; background: transparent; color: var(--ink);
+    place-items: center; cursor: pointer;
+  }
+  .menu-toggle:hover { background: var(--soft); }
+  .menu-toggle svg { width: 22px; height: 22px; }
   .theme-icon-light { display: none; }
   html[data-theme="dark"] .theme-icon-dark { display: none; }
   html[data-theme="dark"] .theme-icon-light { display: block; }
@@ -149,7 +158,7 @@
   }
   html[data-theme="dark"] .hero-badge { color: var(--green); }
   .hero h1 {
-    font-size: clamp(40px, 5vw, 63px);
+    font-size: clamp(40px, 7.2vw, 63px);
     line-height: 1.12; letter-spacing: -2.3px; font-weight: 800;
     margin: 20px 0 30px; color: var(--ink);
   }
@@ -435,6 +444,7 @@
   @media (max-width: 1120px) {
     .wrap { padding: 0 28px; }
     .hero-grid { grid-template-columns: minmax(0, 1fr) 480px; gap: 32px; }
+    .hero h1 { font-size: clamp(40px, 6.4vw, 58px); }
     .hero-card { height: 500px; }
     .vinyl-stage { top: 248px; }
     .vinyl-platter { width: 420px; height: 420px; }
@@ -445,13 +455,26 @@
   }
   @media (max-width: 960px) {
     .nav-links { display: none; }
+    .nav-links.show {
+      display: flex; flex-direction: column; align-items: stretch; gap: 0;
+      position: absolute; top: 100%; left: 0; right: 0; z-index: 60;
+      background: var(--bg); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+      padding: 6px 28px 14px; box-shadow: 0 16px 30px rgba(15,35,25,0.12);
+    }
+    .nav-links.show a { padding: 13px 0; font-size: 16px; border-bottom: 1px solid var(--line); }
+    .nav-links.show a:last-child { border-bottom: 0; }
+    .menu-toggle { display: grid; }
+    .nav-right { gap: 10px; }
     .hero { padding-top: 40px; padding-bottom: 36px; }
     .hero-grid { grid-template-columns: 1fr; gap: 36px; }
     .hero-card { max-width: 566px; width: 100%; margin: 0 auto; }
+    .hero h1 { font-size: clamp(40px, 9vw, 60px); }
+    .hero-lead { max-width: 560px; }
     .feat-cards { grid-template-columns: 1fr 1fr; }
+    .feat-card:last-child { grid-column: 1 / -1; }
     .steps { grid-template-columns: 1fr; gap: 24px; }
     .preview-grid { grid-template-columns: 1fr; gap: 36px; }
-    .preview-card { max-width: 592px; width: 100%; }
+    .preview-card { max-width: 592px; width: 100%; margin: 0 auto; }
     .download-card { grid-template-columns: 1fr; }
     .devinfo-grid { grid-template-columns: 1fr; gap: 44px; }
     .accordion.open .accordion-body { grid-template-columns: 1fr; gap: 0; }
@@ -459,13 +482,20 @@
   @media (max-width: 640px) {
     .wrap { padding: 0 18px; }
     .nav { height: 66px; }
+    .brand-mark { width: 34px; height: 34px; }
     .brand-name { font-size: 21px; }
+    .brand-sub { font-size: 7.5px; letter-spacing: 2.6px; }
     .btn-download-nav { height: 40px; padding: 0 15px; font-size: 13.5px; }
+    .nav-links.show { padding: 6px 18px 14px; }
+    section[id], main[id] { scroll-margin-top: 80px; }
+    .hero h1 { font-size: clamp(38px, 11.5vw, 54px); letter-spacing: -1.8px; margin: 18px 0 20px; }
+    .hero-lead { font-size: 16px; }
+    .hero-badge { font-size: 10px; letter-spacing: 1.3px; padding: 6px 12px; }
     .hero-card { height: 440px; border-radius: 20px; }
     .vinyl-stage { top: 224px; }
     .vinyl-platter { width: 320px; height: 320px; }
-    .vinyl-record { width: 262px; height: 268px; height: 262px; }
-    .vinyl-center { width: 86px; height: 86px; }
+    .vinyl-record { width: 262px; height: 262px; }
+    .vinyl-center { width: 86px; height: 86px; box-shadow: 0 0 0 5px #0f1813, 0 0 0 6px rgba(255,255,255,0.22); }
     .vinyl-center svg { width: 44px; height: 44px; }
     .hero-overlay { left: 16px; bottom: 18px; width: 240px; padding: 10px 12px; }
     .overlay-icon { width: 44px; height: 44px; }
@@ -474,19 +504,101 @@
     .plus-mark.p1 { top: 46px; left: 34px; }
     .plus-mark.p2 { bottom: 70px; right: 30px; }
     .callouts-grid { grid-template-columns: 1fr; }
-    .callout { border-right: 0; border-bottom: 1px solid var(--line); }
+    .callout { border-right: 0; border-bottom: 1px solid var(--line); padding: 18px 20px; }
     .callout:last-child { border-bottom: 0; }
     .feat-cards { grid-template-columns: 1fr; }
+    .feat-card:last-child { grid-column: auto; }
+    .feat-card { padding: 24px 22px; }
+    .sec-title { letter-spacing: -1.2px; }
     .s-features { padding-top: 56px; padding-bottom: 54px; }
+    .feat-cards { margin-top: 26px; }
+    .accordion-btn { padding: 15px 18px; font-size: 14.5px; }
+    .accordion-body { padding: 0 18px 18px; }
     .s-setup { padding: 54px 0 60px; }
+    .steps { margin-top: 30px; gap: 22px; }
+    .step p { max-width: none; }
     .s-preview { padding-top: 56px; padding-bottom: 60px; }
-    .s-download { padding-top: 56px; }
-    .s-devinfo { padding-top: 56px; padding-bottom: 60px; }
-    .download-card { padding: 30px 22px; border-radius: 20px; }
-    .hero-actions .btn { flex: 1 1 auto; justify-content: center; }
+    .preview-tabs { margin-top: 22px; }
+    .ptab { height: 42px; padding: 0 16px; }
     .preview-card { height: 400px; }
     .phone { width: 228px; margin-top: 34px; }
-    .foot { height: auto; padding: 22px 0; flex-wrap: wrap; justify-content: center; text-align: center; }
+    .s-download { padding-top: 56px; }
+    .download-card { padding: 30px 22px; border-radius: 20px; gap: 26px; }
+    .download-lead { font-size: 14.5px; }
+    .btn-lime { width: 100%; justify-content: center; height: 48px; }
+    .install-box { padding: 20px 18px; }
+    .install-box ol { font-size: 14.5px; }
+    .hero-actions .btn { flex: 1 1 auto; justify-content: center; }
+    .s-devinfo { padding-top: 56px; padding-bottom: 60px; }
+    .devinfo-grid { gap: 40px; }
+    .faq-title { font-size: 24px; }
+    .faq-btn { font-size: 14.5px; padding: 15px 0; }
+    .faq-answer { padding-right: 20px; }
+    .foot { height: auto; padding: 24px 0; flex-wrap: wrap; justify-content: center; text-align: center; gap: 12px; }
+    .foot .brand { order: 1; flex: 1 0 100%; justify-content: center; }
+    .foot-copy { order: 2; flex: 1 0 100%; font-size: 13px; }
+    .foot-link { order: 3; }
+    .btn-download-nav svg, .btn svg { width: 16px; height: 16px; }
+  }
+  @media (max-width: 380px) {
+    .wrap { padding: 0 14px; }
+    .nav { gap: 8px; }
+    .brand { gap: 7px; }
+    .brand-mark { width: 30px; height: 30px; }
+    .brand-name { font-size: 19px; }
+    .brand-sub { font-size: 7px; letter-spacing: 2.3px; }
+    .nav-right { gap: 4px; }
+    .theme-toggle { width: 32px; height: 32px; }
+    .menu-toggle { width: 34px; height: 34px; }
+    .btn-download-nav { height: 36px; padding: 0 11px; font-size: 12.5px; gap: 6px; }
+    .nav-links.show { padding: 6px 14px 14px; }
+    .hero { padding-top: 30px; }
+    .hero h1 { font-size: 38px; }
+    .hero-actions { gap: 10px; }
+    .hero-actions .btn { height: 46px; padding: 0 14px; font-size: 13.5px; flex: 1 1 100%; }
+    .hero-card { height: 404px; border-radius: 18px; }
+    .hero-card-top { left: 14px; right: 14px; top: 14px; }
+    .hero-card-label { font-size: 10px; letter-spacing: 1.2px; }
+    .hero-card-badge { padding: 5px 10px; font-size: 9.5px; letter-spacing: 1.1px; }
+    .vinyl-stage { top: 204px; }
+    .vinyl-platter { width: 266px; height: 266px; }
+    .vinyl-record { width: 218px; height: 218px; }
+    .vinyl-center { width: 74px; height: 74px; }
+    .vinyl-center svg { width: 38px; height: 38px; }
+    .plus-mark { font-size: 17px; }
+    .plus-mark.p1 { top: 38px; left: 26px; }
+    .plus-mark.p2 { bottom: 52px; right: 22px; }
+    .plus-mark.p3 { display: none; }
+    .platter-dot.d1 { top: 62px; right: 10px; }
+    .platter-dot.d2 { bottom: 66px; left: 4px; }
+    .hero-overlay { left: 12px; bottom: 14px; width: 234px; padding: 9px 10px; gap: 10px; }
+    .overlay-icon { width: 40px; height: 40px; }
+    .overlay-icon svg { width: 20px; height: 20px; }
+    .overlay-text div:first-child { font-size: 14px; }
+    .overlay-text div:last-child { font-size: 12px; }
+    .hero-card-rpm { right: 14px; bottom: 16px; font-size: 10px; }
+    .callout { padding: 16px 16px; gap: 12px; }
+    .feat-card { padding: 22px 18px; }
+    .download-card { padding: 26px 18px; }
+    .install-box { padding: 18px 16px; }
+    .preview-card { height: 372px; border-radius: 20px; }
+    .phone { width: 206px; margin-top: 28px; }
+  }
+  @media (max-width: 330px) {
+    header .brand-text { display: none; }
+    .nav-right { gap: 2px; }
+    .btn-download-nav { padding: 0 10px; }
+    .hero-card { height: 376px; }
+    .vinyl-stage { top: 190px; }
+    .vinyl-platter { width: 232px; height: 232px; }
+    .vinyl-record { width: 190px; height: 190px; }
+    .vinyl-center { width: 64px; height: 64px; }
+    .vinyl-center svg { width: 32px; height: 32px; }
+    .hero-overlay { width: 212px; left: 10px; bottom: 12px; }
+    .overlay-wave { display: none; }
+    .hero-card-rpm { right: 12px; bottom: 14px; }
+    .preview-card { height: 340px; }
+    .phone { width: 184px; margin-top: 22px; }
   }
   @media (prefers-reduced-motion: reduce) {
     * { animation: none !important; transition: none !important; }
@@ -527,7 +639,7 @@
         <span class="brand-sub">M U S I C</span>
       </span>
     </a>
-    <nav class="nav-links" aria-label="Main">
+    <nav class="nav-links" id="navLinks" aria-label="Main">
       <a href="#features">Features</a>
       <a href="#setup">How it works</a>
       <a href="#preview">App preview</a>
@@ -537,6 +649,9 @@
       <button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle light and dark theme" title="Toggle theme">
         <svg class="theme-icon theme-icon-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5a8.6 8.6 0 1 0 10.7 10.7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <svg class="theme-icon theme-icon-light" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M18.7 5.3 17 7M7 17l-1.7 1.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+      <button id="menuToggle" class="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
       </button>
       <a class="btn-download-nav" id="navDownloadBtn" href="/downloads/saavan-app.apk" download="Saavan.apk">
         <svg aria-hidden="true"><use href="#icoDownload"/></svg>
@@ -843,6 +958,35 @@
     if (btn) btn.addEventListener('click', function () {
       var cur = document.documentElement.getAttribute('data-theme') || 'light';
       apply(cur === 'light' ? 'dark' : 'light');
+    });
+  })();
+  (function () {
+    var menuBtn = document.getElementById('menuToggle');
+    var links = document.getElementById('navLinks');
+    if (!menuBtn || !links) return;
+    function closeMenu() {
+      links.classList.remove('show');
+      menuBtn.setAttribute('aria-expanded', 'false');
+      menuBtn.setAttribute('aria-label', 'Open menu');
+    }
+    menuBtn.addEventListener('click', function () {
+      var open = links.classList.toggle('show');
+      menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    });
+    links.querySelectorAll('a').forEach(function (a) {
+      a.addEventListener('click', closeMenu);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeMenu();
+    });
+    document.addEventListener('click', function (e) {
+      if (!links.classList.contains('show')) return;
+      if (links.contains(e.target) || menuBtn.contains(e.target)) return;
+      closeMenu();
+    });
+    window.addEventListener('resize', function () {
+      if (window.innerWidth > 960) closeMenu();
     });
   })();
   (function () {
