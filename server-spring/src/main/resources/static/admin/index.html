@@ -372,7 +372,8 @@
     search:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
     lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
     refresh:'<path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4v6h-6"/>',
-    trend:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>'
+    trend:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+    inbox:'<path d="M3 13l3-8h12l3 8v6H3v-6z"/><path d="M3 13h5l1 2h6l1-2h5"/>'
   };
   function icon(name, cls){
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"'+(cls?' class="'+cls+'"':'')+'>'+(ICONS[name]||'')+'</svg>';
@@ -384,6 +385,7 @@
     {id:'artists',   label:'Artists & Editorial', icon:'mic'},
     {id:'pro',       label:'Pro Subscriptions', short:'Pro', icon:'pro', tab:true},
     {id:'users',     label:'Users & Activity', short:'Users', icon:'users', tab:true},
+    {id:'prereg',    label:'Pre-Registrations', icon:'inbox'},
     {id:'ads',       label:'Ads & Broadcasts', icon:'megaphone'},
     {id:'moderation',label:'Moderation & Support', icon:'shield'},
     {id:'regions',   label:'Regional Circles', icon:'globe'},
@@ -393,13 +395,13 @@
   const SEARCH_PLACEHOLDER = {
     analytics:'Search tracks...', catalog:'Search catalog...', artists:'Search artists...',
     users:'Search users...', ads:'Search campaigns...', moderation:'Search tickets...',
-    regions:'Search regions...', royalties:'Search labels...'
+    regions:'Search regions...', royalties:'Search labels...', prereg:'Search pre-registered users...'
   };
 
   const state = {
     view:'analytics', range:'30d', usersRange:'30d', search:'', catalogTab:'all', modFilter:'All',
     overview:null, users:[], catalog:null, artists:null, ads:null, moderation:null,
-    regions:null, royalties:null, settings:{}, activity:[]
+    regions:null, royalties:null, prereg:null, settings:{}, activity:[]
   };
 
   /* ---------- storage / api ---------- */
@@ -938,10 +940,35 @@
     return html;
   }
 
+  function renderPrereg(){
+    const d = state.prereg || {registrations:[], totals:{}};
+    const t = d.totals || {};
+    const rows = (d.registrations||[]).filter(r => matches(state.search, [r.name, r.phone, r.email]));
+    let html = pageHead('Pre-registrations for early access',
+      'Users who pre-registered from the website to get early access to the Saavan Android app');
+    html += '<div class="kpi-grid">';
+    html += kpiCard({label:'Total pre-registered', value:fmt(t.total||0), note:'All time', icon:'inbox', tone:'green'});
+    html += kpiCard({label:'Today', value:fmt(t.today||0), note:'Registered today', icon:'bell', tone:'green'});
+    html += kpiCard({label:'Last 7 days', value:fmt(t.week||0), note:'New in the last week', icon:'trend', tone:'blue'});
+    html += kpiCard({label:'Shown here', value:fmt(rows.length), note:'Latest 1000 registrations', icon:'users', tone:'amber'});
+    html += '</div>';
+    html += '<div class="section-title"><div><h2 style="display:inline">Pre-registered users</h2><span class="count">' + rows.length + ' users</span></div>' +
+      '<input class="filter-input" id="viewFilter" placeholder="Filter name, phone, email..." value="' + esc(state.search) + '"></div>';
+    html += '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>#</th><th>Name</th><th>Phone</th><th>Email</th><th>Registered</th></tr></thead><tbody>';
+    if(!rows.length) html += emptyRow(5, 'No pre-registrations yet. Users appear here as soon as they pre-register on the website.');
+    rows.forEach((r,i) => {
+      html += '<tr><td class="muted">' + String(i+1).padStart(2,'0') + '</td>' +
+        '<td><div class="with-thumb"><span class="thumb alt2">' + esc(initials(r.name)) + '</span><div class="cell-title">' + esc(r.name) + '</div></div></td>' +
+        '<td class="num">' + esc(r.phone) + '</td><td>' + esc(r.email || '—') + '</td><td class="muted">' + esc(fmtDateTime(r.created_at)) + '</td></tr>';
+    });
+    html += '</tbody></table></div>';
+    return html;
+  }
+
   const RENDERERS = {
     analytics: renderAnalytics, catalog: renderCatalog, artists: renderArtists, pro: renderPro,
     users: renderUsers, ads: renderAds, moderation: renderModeration, regions: renderRegions,
-    royalties: renderRoyalties, settings: renderSettings
+    royalties: renderRoyalties, prereg: renderPrereg, settings: renderSettings
   };
 
   /* ---------- render shell ---------- */
@@ -1158,7 +1185,8 @@
         api('/api/admin/regions'),
         api('/api/admin/royalties'),
         api('/api/admin/settings'),
-        api('/api/admin/activity?range=' + encodeURIComponent(state.range))
+        api('/api/admin/activity?range=' + encodeURIComponent(state.range)),
+        api('/api/admin/preregistrations')
       ]);
       state.overview = results[0];
       state.users = results[1] || [];
@@ -1170,6 +1198,7 @@
       state.royalties = results[7];
       state.settings = (results[8] && results[8].settings) || {};
       state.activity = (results[9] && results[9].series) || [];
+      state.prereg = results[10];
       $('liveText').textContent = 'LIVE';
       render();
     }catch(e){

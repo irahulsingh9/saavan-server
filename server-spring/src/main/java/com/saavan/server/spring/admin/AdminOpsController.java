@@ -201,6 +201,20 @@ public class AdminOpsController {
         return Map.of("ok", true, "id", id, "status", "Settled");
     }
 
+    @GetMapping("/preregistrations")
+    public Map<String, Object> preregistrations(@RequestHeader(value = "X-Admin-Key", required = false) String key) {
+        requireAdmin(key);
+        List<Map<String, Object>> rows = jdbc.queryForList(
+            "SELECT id, name, phone, email, created_at FROM pre_registrations ORDER BY created_at DESC LIMIT 1000");
+        Long total = jdbc.queryForObject("SELECT COUNT(*) FROM pre_registrations", Long.class);
+        Long today = jdbc.queryForObject("SELECT COUNT(*) FROM pre_registrations WHERE created_at >= CURRENT_DATE", Long.class);
+        Long week = jdbc.queryForObject("SELECT COUNT(*) FROM pre_registrations WHERE created_at >= NOW() - INTERVAL '7 days'", Long.class);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("registrations", rows);
+        out.put("totals", Map.of("total", total == null ? 0L : total, "today", today == null ? 0L : today, "week", week == null ? 0L : week));
+        return out;
+    }
+
     @GetMapping("/settings")
     public Map<String, Object> settings(@RequestHeader(value = "X-Admin-Key", required = false) String key) {
         requireAdmin(key);

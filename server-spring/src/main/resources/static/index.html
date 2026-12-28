@@ -405,6 +405,36 @@
   }
   .btn-lime:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(0,0,0,0.22); }
   .btn-lime svg { width: 17px; height: 17px; }
+  .download-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 26px; }
+  .download-actions .btn-lime { margin-top: 0; }
+  .btn-outline-light {
+    display: inline-flex; align-items: center; gap: 9px;
+    height: 46px; padding: 0 20px;
+    border-radius: 12px; background: rgba(255,255,255,0.06); color: #ffffff;
+    font-weight: 700; font-size: 14.5px; border: 1px solid rgba(255,255,255,0.35); cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
+  }
+  .btn-outline-light:hover { background: rgba(255,255,255,0.14); transform: translateY(-2px); }
+  .btn-outline-light svg { width: 17px; height: 17px; }
+  .pre-count { display: block; margin-top: 12px; font-size: 12.5px; color: #bfe3cf; font-weight: 600; }
+
+  /* Pre-registration modal */
+  .pre-modal { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(10,25,18,0.55); }
+  .pre-modal[hidden] { display: none; }
+  .pre-card { position: relative; width: 100%; max-width: 430px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 20px; padding: 28px 26px; box-shadow: 0 30px 60px rgba(0,0,0,0.28); }
+  .pre-close { position: absolute; top: 14px; right: 14px; width: 32px; height: 32px; border-radius: 9px; border: 1px solid var(--line); background: var(--soft); color: var(--ink); cursor: pointer; font-size: 14px; }
+  .pre-badge { display: inline-block; font-size: 10.5px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--green); background: var(--mint); border-radius: 999px; padding: 5px 11px; margin-bottom: 12px; }
+  .pre-card h2 { font-size: 23px; font-weight: 800; letter-spacing: -0.5px; margin: 0 0 8px; }
+  .pre-card p { color: var(--muted); font-size: 14px; line-height: 1.55; margin: 0 0 16px; }
+  .pre-field { display: block; margin-bottom: 12px; }
+  .pre-field span { display: block; font-size: 12.5px; font-weight: 700; margin-bottom: 6px; }
+  .pre-field input { width: 100%; height: 46px; border-radius: 11px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); padding: 0 14px; font-size: 15px; outline: 0; box-sizing: border-box; }
+  .pre-field input:focus { border-color: var(--green); }
+  .pre-error { background: #fee2e2; color: #991b1b; font-size: 13px; font-weight: 600; padding: 9px 12px; border-radius: 10px; margin-bottom: 12px; }
+  .pre-submit, .pre-done-btn { width: 100%; justify-content: center; height: 48px; }
+  .pre-check { width: 54px; height: 54px; border-radius: 50%; background: var(--mint); color: var(--green); display: grid; place-items: center; font-size: 26px; font-weight: 800; margin: 4px 0 14px; }
+  .pre-ref { background: var(--soft); border: 1px solid var(--line); border-radius: 11px; padding: 10px 14px; font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+  .pre-ref b { color: var(--ink); }
   .install-box {
     border: 1px solid rgba(255,255,255,0.18); border-radius: 16px;
     padding: 22px 24px; background: rgba(255,255,255,0.03);
@@ -674,6 +704,10 @@
             <svg aria-hidden="true"><use href="#icoDownload"/></svg>
             Download for Android
           </a>
+          <button class="btn btn-secondary" id="heroPreBtn" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 20h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Pre-register
+          </button>
           <a class="btn btn-secondary" href="/app.html">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 5.2 18.5 12 7.5 18.8z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
             App preview
@@ -881,10 +915,17 @@
         <p class="sec-tag">04 / Android APK</p>
         <h2 class="sec-title">Get Saavan Music.</h2>
         <p class="download-lead">Download the Android app directly from the official Saavan website.</p>
-        <a class="btn-lime" id="downloadBtn" href="/downloads/saavan-app.apk" download="Saavan.apk">
-          <svg aria-hidden="true"><use href="#icoDownload"/></svg>
-          Download APK
-        </a>
+        <div class="download-actions">
+          <a class="btn-lime" id="downloadBtn" href="/downloads/saavan-app.apk" download="Saavan.apk">
+            <svg aria-hidden="true"><use href="#icoDownload"/></svg>
+            Download APK
+          </a>
+          <button class="btn-outline-light" id="preRegBtn" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 20h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Pre-register
+          </button>
+        </div>
+        <span id="preCount" class="pre-count" hidden></span>
         <span id="downloadStatus" style="display:none;"></span>
       </div>
       <div class="install-box">
@@ -939,12 +980,32 @@
       </span>
     </a>
     <span class="foot-copy">© 2026 Saavan Music · MIT License</span>
-    <a class="foot-link" href="https://saavan-server.onrender.com/" target="_blank" rel="noopener">
-      Official website
-      <svg aria-hidden="true"><use href="#icoArrowUpRight"/></svg>
-    </a>
   </div>
 </footer>
+
+<!-- Pre-registration modal -->
+<div class="pre-modal" id="preModal" hidden>
+  <div class="pre-card" role="dialog" aria-modal="true" aria-labelledby="preTitle">
+    <button class="pre-close" id="preClose" type="button" aria-label="Close">&#10005;</button>
+    <div id="preFormView">
+      <span class="pre-badge">Early access</span>
+      <h2 id="preTitle">Pre-register for Saavan</h2>
+      <p>Pre-register now and get early access to the Saavan Android app as soon as it opens.</p>
+      <label class="pre-field"><span>Your name</span><input id="preName" type="text" maxlength="80" autocomplete="name" placeholder="Rahul Singh"></label>
+      <label class="pre-field"><span>Mobile number</span><input id="prePhone" type="tel" inputmode="numeric" maxlength="15" autocomplete="tel" placeholder="10-digit mobile number"></label>
+      <label class="pre-field"><span>Email (optional)</span><input id="preEmail" type="email" maxlength="200" autocomplete="email" placeholder="you@example.com"></label>
+      <div class="pre-error" id="preError" hidden></div>
+      <button class="btn btn-primary pre-submit" id="preSubmit" type="button">Pre-register now</button>
+    </div>
+    <div id="preDoneView" hidden>
+      <div class="pre-check">&#10003;</div>
+      <h2>Thank you, <span id="preDoneName">friend</span>!</h2>
+      <p id="preDoneMsg">You are pre-registered for early access. We will contact you at <b id="preDonePhone"></b> when Saavan opens.</p>
+      <div class="pre-ref">Pre-registration ID: <b id="preDoneId">-</b></div>
+      <button class="btn btn-primary pre-done-btn" id="preDoneClose" type="button">Done</button>
+    </div>
+  </div>
+</div>
 
 <script>
   (function () {
@@ -1112,6 +1173,120 @@
       });
     });
   })();
+</script>
+<script>
+(function () {
+  var modal = document.getElementById('preModal');
+  if (!modal) return;
+  var formView = document.getElementById('preFormView');
+  var doneView = document.getElementById('preDoneView');
+  var nameEl = document.getElementById('preName');
+  var phoneEl = document.getElementById('prePhone');
+  var emailEl = document.getElementById('preEmail');
+  var errEl = document.getElementById('preError');
+  var submitBtn = document.getElementById('preSubmit');
+  var doneName = document.getElementById('preDoneName');
+  var donePhone = document.getElementById('preDonePhone');
+  var doneId = document.getElementById('preDoneId');
+  var doneMsg = document.getElementById('preDoneMsg');
+  var STORE = 'saavan_preregistered';
+  function saved() {
+    try { return JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { return null; }
+  }
+  function showError(msg) {
+    if (!msg) { errEl.hidden = true; errEl.textContent = ''; return; }
+    errEl.textContent = msg; errEl.hidden = false;
+  }
+  function showDone(data) {
+    doneName.textContent = data.name || 'friend';
+    doneId.textContent = '#' + (data.id || '-');
+    if (data.phone) {
+      donePhone.textContent = data.phone;
+      doneMsg.innerHTML = 'You are ' + (data.already ? 'already ' : '') + 'pre-registered for early access. We will contact you at <b id="preDonePhone"></b> when Saavan opens.';
+      document.getElementById('preDonePhone').textContent = data.phone;
+    }
+    formView.hidden = true;
+    doneView.hidden = false;
+  }
+  function openModal() {
+    showError('');
+    var s = saved();
+    if (s && s.id) {
+      showDone(s);
+    } else {
+      formView.hidden = false;
+      doneView.hidden = true;
+      if (s && s.name) nameEl.value = s.name;
+    }
+    modal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    if (!formView.hidden) setTimeout(function () { nameEl.focus(); }, 30);
+  }
+  function closeModal() {
+    modal.hidden = true;
+    document.body.style.overflow = '';
+  }
+  ['heroPreBtn', 'preRegBtn'].forEach(function (id) {
+    var b = document.getElementById(id);
+    if (b) b.addEventListener('click', openModal);
+  });
+  document.getElementById('preClose').addEventListener('click', closeModal);
+  document.getElementById('preDoneClose').addEventListener('click', closeModal);
+  modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !modal.hidden) closeModal(); });
+
+  submitBtn.addEventListener('click', function () {
+    showError('');
+    var name = nameEl.value.trim();
+    var phone = phoneEl.value.replace(/[^0-9]/g, '');
+    var email = emailEl.value.trim();
+    if (name.length < 2) { showError('Please enter your name.'); nameEl.focus(); return; }
+    if (phone.length === 12 && phone.indexOf('91') === 0) phone = phone.slice(2);
+    else if (phone.length === 11 && phone.charAt(0) === '0') phone = phone.slice(1);
+    if (phone.length !== 10) { showError('Please enter a valid 10-digit mobile number.'); phoneEl.focus(); return; }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showError('Please enter a valid email or leave it empty.'); emailEl.focus(); return; }
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Registering...';
+    fetch('/api/preregister', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: name, phone: phone, email: email })
+    })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
+      .then(function (res) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Pre-register now';
+        if (!res.ok) {
+          showError((res.data && res.data.error) || 'Could not register right now. Please try again.');
+          return;
+        }
+        var rec = { id: res.data.id, name: name, phone: '+91' + phone, already: !!res.data.alreadyRegistered };
+        try { localStorage.setItem(STORE, JSON.stringify(rec)); } catch (e) {}
+        showDone(rec);
+        fetchPreCount();
+      })
+      .catch(function () {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Pre-register now';
+        showError('Server is not reachable right now. Please try again.');
+      });
+  });
+
+  function fetchPreCount() {
+    var el = document.getElementById('preCount');
+    if (!el) return;
+    fetch('/api/preregister/status', { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d && d.count > 0) {
+          el.textContent = d.count + (d.count === 1 ? ' person' : ' people') + ' already pre-registered';
+          el.hidden = false;
+        }
+      })
+      .catch(function () {});
+  }
+  fetchPreCount();
+})();
 </script>
 <!-- Virtual Assistant Widget -->
 <div id="chatFab" style="position:fixed;bottom:24px;right:24px;width:54px;height:54px;border-radius:50%;background:#1f4d3d;border:1px solid rgba(255,255,255,0.18);display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 24px rgba(20,45,35,0.35);z-index:100;font-size:22px;color:#fff;">&#128172;</div>
