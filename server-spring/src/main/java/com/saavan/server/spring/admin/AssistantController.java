@@ -17,6 +17,9 @@ public class AssistantController {
     private static final String AI_MODEL = System.getenv().getOrDefault("SAAVAN_AI_MODEL", "gpt-4o-mini").trim();
     // OpenAI by default when an API key is present and no custom base URL is set.
     private static final String AI_BASE_URL = !AI_SERVICE_URL.isEmpty() ? AI_SERVICE_URL : (AI_API_KEY.isEmpty() ? "" : "https://api.openai.com");
+    static {
+        System.out.println("[saavan-assistant] AI base=" + AI_BASE_URL + " model=" + AI_MODEL + " keyPresent=" + (!AI_API_KEY.isEmpty()));
+    }
     private static final String SYSTEM_PROMPT = "You are Saavan Assistant, the official support assistant for Saavan Music (a self-hosted music server and Android app). " +
         "Be friendly, clear, and practical. Help users with app login/OTP, music playback, playlists, favorites, downloads, settings, profile, privacy, troubleshooting, admin dashboard, website, and server setup. " +
         "If a question is outside Saavan, still answer helpfully and politely, then suggest how it relates to Saavan when relevant. " +
@@ -47,6 +50,7 @@ public class AssistantController {
 
         // Try LLM service if configured (OpenAI-compatible /v1/chat/completions).
         if (!AI_BASE_URL.isEmpty()) {
+            String url = "";
             try {
                 Map<String, Object> llmBody = new LinkedHashMap<>();
                 llmBody.put("model", AI_MODEL);
@@ -63,7 +67,7 @@ public class AssistantController {
                     headers.setBearerAuth(AI_API_KEY);
                 }
                 HttpEntity<Map<String, Object>> entity = new HttpEntity<>(llmBody, headers);
-                String url = completionsUrl(AI_BASE_URL);
+                url = completionsUrl(AI_BASE_URL);
                 ResponseEntity<Map> response = restTemplate.postForEntity(url, entity, Map.class);
                 if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
                     Object choicesObj = response.getBody().get("choices");
@@ -80,6 +84,8 @@ public class AssistantController {
                 }
                 if (reply != null && !reply.isBlank()) mode = "ai";
             } catch (Exception e) {
+                System.err.println("[saavan-assistant] AI request failed (" + url + "): "
+                    + e.getClass().getSimpleName() + ": " + e.getMessage());
                 // Fall through to rule-based response.
             }
         }
