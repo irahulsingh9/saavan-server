@@ -18,7 +18,7 @@ public class SaavanKnowledgeService {
         "has", "was", "were", "will", "are", "is", "it", "its", "to", "of", "in", "on", "at", "a",
         "an", "or", "if", "not", "but", "saavan", "music",
         // Hinglish stop words
-        "kya", "hai", "ka", "ki", "ke", "ko", "me", "mein", "se", "kaise", "kar", "karo", "karna",
+        "kya", "hai", "ka", "ki", "ke", "ko", "mein", "se", "kaise", "kar", "karo", "karna",
         "batao", "bata", "he", "hain", "tha", "thi", "aur", "par", "ek", "ye", "yeh", "wo", "woh",
         "mujhe", "mera", "meri", "apna", "apne", "kuch", "koi"
     );
