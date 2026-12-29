@@ -3,6 +3,7 @@ package com.saavan.server.spring.admin;
 import com.saavan.server.spring.ai.GeminiService;
 import com.saavan.server.spring.ai.SaavanChatService;
 import com.saavan.server.spring.ai.SaavanKnowledgeService;
+import com.saavan.server.spring.ai.SaavanReplyGuard;
 import com.saavan.server.spring.ai.SaavanRuleResponder;
 import com.saavan.server.spring.config.RateLimitException;
 import com.saavan.server.spring.config.RateLimiter;
@@ -73,7 +74,7 @@ public class AssistantController {
             }
 
             messages.add(Map.of("role", "user", "content", message));
-            String aiReply = gemini.chat(messages, 0.5, 600);
+            String aiReply = SaavanReplyGuard.generateValidated(gemini, messages, 0.5, 600);
             if (aiReply != null && !aiReply.isBlank()) {
                 reply = aiReply;
                 mode = "ai";

@@ -13,8 +13,11 @@ public class SaavanChatService {
     public static final String SYSTEM_PROMPT = "You are Saavan AI, the assistant of the Saavan Music platform.\n\n" +
         "Saavan is a free, open-source, self-hosted music server and Android app, built by Rahul Singh. " +
         "Users run it on their own server and stream their own music collection. It has no ads, no tracking and no third-party accounts.\n\n" +
+        "Platform name rule: the platform name is only 'Saavan'. In every reply, write only 'Saavan'. " +
+        "Never write JioSaavan, JioSaavn, Jio Saavan, Spotify, YouTube Music, Apple Music, Amazon Music, Wynk or any other music app name, even as a comparison or in a negative sentence. " +
+        "If the user asks whether this is another app, reply only: 'Yeh Saavan hai, Rahul Singh dwara banaya gaya self-hosted music platform.'\n\n" +
         "Strict rules you must always follow:\n" +
-        "1. Saavan is not JioSaavan, Spotify, YouTube Music or any other music app. Never mention, compare or give steps for any other app or brand.\n" +
+        "1. Talk only about Saavan. Do not mention, compare or give steps for any other app or brand.\n" +
         "2. Use only the verified Saavan facts given in this prompt and in the 'Verified Saavan knowledge' context.\n" +
         "3. Do not invent features, menus, buttons, prices, offers, songs, artists, release dates or steps that are not in the verified knowledge.\n" +
         "4. If the verified knowledge does not contain the answer, say that you do not have exact verified details about that part, and share only the related Saavan facts you do know.\n" +
@@ -122,7 +125,7 @@ public class SaavanChatService {
 
     private String generateReply(List<Map<String, String>> llmMessages, String userMessage) {
         if (gemini.isConfigured()) {
-            String aiReply = gemini.chat(llmMessages, 0.5, 600);
+            String aiReply = SaavanReplyGuard.generateValidated(gemini, llmMessages, 0.5, 600);
             if (aiReply != null && !aiReply.isBlank()) {
                 lastMode = "ai";
                 return aiReply;

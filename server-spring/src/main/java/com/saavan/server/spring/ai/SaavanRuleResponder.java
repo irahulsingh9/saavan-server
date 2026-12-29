@@ -10,6 +10,9 @@ public final class SaavanRuleResponder {
         String msg = message == null ? "" : message.toLowerCase().trim();
         if (msg.isEmpty()) return "Hello! I'm Saavan AI. How can I help you today?";
 
+        if (matches(msg, "jiosaavan", "jio saavan", "jiosaavn", "jio saavn", "kya ye saavan", "kya yeh saavan", "is this saavan"))
+            return "Yeh Saavan hai — Rahul Singh dwara banaya gaya ek free, open-source, self-hosted music platform. Saavan aapke apne server par chalta hai, jisme ads, tracking aur third-party accounts nahi hain.";
+
         if (matches(msg, "what is saavan", "saavan kya hai", "saavan kya h", "about saavan", "saavan ke bare", "saavan ke baare", "saavan kya"))
             return "Saavan Music is a free, open-source, self-hosted music server and Android app. You run it on your own server and stream your own music collection. It has no ads, no tracking and no third-party accounts.";
 
