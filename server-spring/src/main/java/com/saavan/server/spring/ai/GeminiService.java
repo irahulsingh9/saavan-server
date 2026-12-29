@@ -108,12 +108,13 @@ public class GeminiService {
                     if (detail.length() > 300) detail = detail.substring(0, 300);
                     System.err.println("[saavan-ai] model=" + model + " HTTP " + status + " (try " + attempt + "): " + detail);
                     String lowerDetail = detail.toLowerCase();
-                    if (status == 401 || status == 403 || (status == 400 && lowerDetail.contains("api key"))) {
-                        // Bad or missing key: other models will fail the same way.
+                    if (status == 401 || status == 403) {
+                        // Bad or missing key/permission: other models will fail the same way.
                         return null;
                     }
                     if (status == 400 || status == 404) {
-                        // Model not found or retired: try the next model.
+                        // Bad request for this model (retired/unsupported payload): try the next model.
+                        System.err.println("[saavan-ai] trying next model after HTTP " + status);
                         break;
                     }
                     // 429 or 5xx: one short retry.
