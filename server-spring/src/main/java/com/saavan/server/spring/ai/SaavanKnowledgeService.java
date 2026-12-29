@@ -86,7 +86,7 @@ public class SaavanKnowledgeService {
         int limit = Math.min(3, scored.size());
         List<String> selected = new ArrayList<>();
         for (int i = 0; i < limit; i++) selected.add(scored.get(i).text);
-        return "Verified Saavan knowledge (use only if relevant):\n" + String.join("\n", selected);
+        return "Verified Saavan knowledge. Answer ONLY from these facts. Do not add any step, button, icon, menu, screen, price or feature that is not written here:\n" + String.join("\n", selected);
     }
 
     private static Set<String> tokenize(String message) {

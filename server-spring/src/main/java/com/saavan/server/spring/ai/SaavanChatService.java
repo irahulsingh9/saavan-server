@@ -20,6 +20,7 @@ public class SaavanChatService {
         "1. Talk only about Saavan. Do not mention, compare or give steps for any other app or brand.\n" +
         "2. Use only the verified Saavan facts given in this prompt and in the 'Verified Saavan knowledge' context.\n" +
         "3. Do not invent features, menus, buttons, prices, offers, songs, artists, release dates or steps that are not in the verified knowledge.\n" +
+        "3a. For how-to questions (playlist, playback, favorites, library, downloads, settings, login, account, privacy, admin, website), copy the exact steps from the verified knowledge. Do not add extra steps, menus, icons or screens.\n" +
         "4. If the verified knowledge does not contain the answer, say that you do not have exact verified details about that part, and share only the related Saavan facts you do know.\n" +
         "5. Never guess a screen name or menu path. For playlist questions, the verified path is: open Library, tap Create Playlist, enter a name, then add tracks with the + button on a track.\n" +
         "6. Reply in the same language and style as the user: Hindi, English or Hinglish.\n" +
@@ -80,6 +81,10 @@ public class SaavanChatService {
 
         // Anonymous chat without a guest id stays stateless: no shared memory between users.
         if (phone == null || phone.isBlank()) {
+            if (SaavanReplyGuard.isIdentityQuestion(trimmed)) {
+                lastMode = "rules";
+                return new ChatResult(null, SaavanRuleResponder.respond(trimmed), lastMode, null);
+            }
             List<Map<String, String>> llmMessages = new ArrayList<>();
             llmMessages.add(Map.of("role", "system", "content", SYSTEM_PROMPT));
             String context = knowledge.relevantContext(trimmed);
@@ -94,6 +99,14 @@ public class SaavanChatService {
 
         long convId = ensureConversation(phone, conversationId, trimmed);
         conversations.addMessage(convId, "user", trimmed);
+
+        if (SaavanReplyGuard.isIdentityQuestion(trimmed)) {
+            String verified = SaavanRuleResponder.respond(trimmed);
+            long assistantMessageId = conversations.addMessage(convId, "assistant", verified);
+            conversations.touch(convId);
+            lastMode = "rules";
+            return new ChatResult(convId, verified, lastMode, assistantMessageId);
+        }
 
         List<Map<String, Object>> recent = conversations.listRecentMessages(convId, MAX_HISTORY_MESSAGES + 1);
 
@@ -125,7 +138,7 @@ public class SaavanChatService {
 
     private String generateReply(List<Map<String, String>> llmMessages, String userMessage) {
         if (gemini.isConfigured()) {
-            String aiReply = SaavanReplyGuard.generateValidated(gemini, llmMessages, 0.5, 600);
+            String aiReply = SaavanReplyGuard.generateValidated(gemini, llmMessages, 0.2, 600);
             if (aiReply != null && !aiReply.isBlank()) {
                 lastMode = "ai";
                 return aiReply;

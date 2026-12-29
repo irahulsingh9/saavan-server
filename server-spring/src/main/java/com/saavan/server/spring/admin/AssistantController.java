@@ -42,7 +42,10 @@ public class AssistantController {
         String reply = null;
         String mode = "rules";
 
-        if (!message.isBlank() && gemini.isConfigured()) {
+        if (!message.isBlank() && SaavanReplyGuard.isIdentityQuestion(message)) {
+            reply = SaavanRuleResponder.respond(message);
+            mode = "rules";
+        } else if (!message.isBlank() && gemini.isConfigured()) {
             List<Map<String, String>> messages = new ArrayList<>();
             messages.add(Map.of("role", "system", "content", SaavanChatService.SYSTEM_PROMPT));
 
@@ -74,7 +77,7 @@ public class AssistantController {
             }
 
             messages.add(Map.of("role", "user", "content", message));
-            String aiReply = SaavanReplyGuard.generateValidated(gemini, messages, 0.5, 600);
+            String aiReply = SaavanReplyGuard.generateValidated(gemini, messages, 0.2, 600);
             if (aiReply != null && !aiReply.isBlank()) {
                 reply = aiReply;
                 mode = "ai";
