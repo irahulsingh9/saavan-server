@@ -99,6 +99,14 @@ public class AssistantController {
         return ip == null ? "unknown" : ip;
     }
 
+    @GetMapping("/diag")
+    public Map<String, Object> diag() {
+        return Map.of(
+            "configured", gemini.isConfigured(),
+            "info", GeminiService.debugInfo()
+        );
+    }
+
     @GetMapping("/topics")
     public Map<String, Object> topics() {
         return Map.of(

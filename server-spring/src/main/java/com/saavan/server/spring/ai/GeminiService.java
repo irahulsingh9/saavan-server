@@ -78,6 +78,17 @@ public class GeminiService {
         return new RestTemplate(factory);
     }
 
+    public static volatile String lastError = "";
+
+    public static String debugInfo() {
+        StringBuilder keyInfo = new StringBuilder();
+        for (int i = 0; i < API_KEYS.size(); i++) {
+            if (i > 0) keyInfo.append(',');
+            keyInfo.append(API_KEYS.get(i).length());
+        }
+        return "base=" + BASE_URL + " model=" + MODEL + " keyLengths=[" + keyInfo + "] lastError=" + lastError;
+    }
+
     public boolean isConfigured() {
         return !BASE_URL.isEmpty() && !API_KEYS.isEmpty();
     }
@@ -104,14 +115,16 @@ public class GeminiService {
                     ResponseEntity<Map> response = restTemplate.postForEntity(url, entity, Map.class);
                     if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
                         String text = extractReply(response.getBody());
-                        if (text != null) return text;
-                        System.err.println("[saavan-ai] model=" + model + " response had no reply text");
+                        if (text != null) { lastError = ""; return text; }
+                        lastError = "model=" + model + " response had no reply text";
+                        System.err.println("[saavan-ai] " + lastError);
                     }
                     break;
                 } catch (RestClientResponseException e) {
                     int status = e.getStatusCode().value();
                     String detail = e.getResponseBodyAsString();
                     if (detail.length() > 300) detail = detail.substring(0, 300);
+                    lastError = "model=" + model + " HTTP " + status + ": " + detail;
                     System.err.println("[saavan-ai] model=" + model + " HTTP " + status + " (try " + attempt + "): " + detail);
                     String lowerDetail = detail.toLowerCase();
                     if (status == 401 || status == 403) {
@@ -127,6 +140,7 @@ public class GeminiService {
                 } catch (Exception e) {
                     String detail = String.valueOf(e.getMessage());
                     if (detail.length() > 300) detail = detail.substring(0, 300);
+                    lastError = "model=" + model + " " + e.getClass().getSimpleName() + ": " + detail;
                     System.err.println("[saavan-ai] model=" + model + " request failed (try " + attempt + ") ("
                         + url + "): " + e.getClass().getSimpleName() + ": " + detail);
                 }
