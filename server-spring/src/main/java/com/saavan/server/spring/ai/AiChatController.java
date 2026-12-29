@@ -3,11 +3,15 @@ package com.saavan.server.spring.ai;
 import com.saavan.server.spring.config.RateLimitException;
 import com.saavan.server.spring.config.RateLimiter;
 import com.saavan.server.spring.security.UnauthorizedException;
+import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,11 +34,14 @@ public class AiChatController {
     public Map<String, Object> createConversation(@AuthenticationPrincipal Jwt jwt,
                                                   @RequestBody(required = false) Map<String, Object> body) {
         String phone = requirePhone(jwt);
-        String title = body == null ? null : String.valueOf(body.getOrDefault("title", "New conversation"));
+        String title = body == null || body.get("title") == null ? "New conversation" : String.valueOf(body.get("title"));
+        title = title.trim();
+        if (title.length() > 80) title = title.substring(0, 80);
+        if (title.isBlank()) title = "New conversation";
         long id = chatService.ensureConversation(phone, null, title);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("id", id);
-        out.put("title", title == null || title.isBlank() ? "New conversation" : title);
+        out.put("title", title);
         return out;
     }
 
@@ -45,49 +52,59 @@ public class AiChatController {
     }
 
     @GetMapping("/conversations/{id}/messages")
-    public Map<String, Object> listMessages(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
+    public ResponseEntity<Map<String, Object>> listMessages(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
         String phone = requirePhone(jwt);
-        return Map.of("messages", chatService.listMessages(phone, id));
+        if (!chatService.ownsConversation(phone, id)) {
+            return notFound();
+        }
+        return ResponseEntity.ok(Map.of("messages", chatService.listMessages(phone, id)));
     }
 
     @DeleteMapping("/conversations/{id}")
-    public Map<String, Object> deleteConversation(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
+    public ResponseEntity<Map<String, Object>> deleteConversation(@AuthenticationPrincipal Jwt jwt, @PathVariable long id) {
         String phone = requirePhone(jwt);
-        chatService.deleteConversation(phone, id);
-        return Map.of("deleted", true);
+        if (!chatService.deleteConversation(phone, id)) {
+            return notFound();
+        }
+        return ResponseEntity.ok(Map.of("deleted", true));
     }
 
     @PostMapping("/chat")
     public Map<String, Object> chat(@AuthenticationPrincipal Jwt jwt,
-                                    @RequestBody Map<String, Object> body,
-                                    @RequestHeader(value = "X-Guest-Id", required = false) String guestId) {
+                                    @RequestBody(required = false) Map<String, Object> body,
+                                    @RequestHeader(value = "X-Guest-Id", required = false) String guestId,
+                                    HttpServletRequest request) {
         String phone;
         RateLimiter limiter;
-        if (jwt != null && jwt.getSubject() != null) {
+        String limitKey;
+        if (jwt != null && jwt.getSubject() != null && !jwt.getSubject().isBlank()) {
             phone = jwt.getSubject();
             limiter = userLimiter;
+            limitKey = "user:" + phone;
         } else {
-            phone = guestId == null || guestId.isBlank() ? "guest" : "guest:" + guestId.trim();
+            String cleanGuestId = sanitizeGuestId(guestId);
+            if (cleanGuestId.isEmpty()) {
+                // No guest id: keep the request stateless so users never share chat memory.
+                phone = null;
+                limitKey = "anon:" + clientIp(request);
+            } else {
+                phone = "guest:" + cleanGuestId;
+                limitKey = phone;
+            }
             limiter = guestLimiter;
         }
-        if (!limiter.allow(phone)) {
+        if (!limiter.allow(limitKey)) {
             throw new RateLimitException("too many requests, try later");
         }
 
-        String message = body == null ? "" : String.valueOf(body.getOrDefault("message", ""));
+        String message = body == null || body.get("message") == null ? "" : String.valueOf(body.get("message")).trim();
         if (message.isBlank()) {
             throw new IllegalArgumentException("message is required");
         }
-        Long conversationId = null;
-        if (body != null && body.get("conversationId") != null) {
-            try {
-                conversationId = Long.parseLong(String.valueOf(body.get("conversationId")));
-            } catch (NumberFormatException ignored) {
-                conversationId = null;
-            }
-        }
+        Long conversationId = body == null ? null : toLong(body.get("conversationId"));
+        List<Map<String, String>> clientHistory = parseHistory(body == null ? null : body.get("history"));
 
-        SaavanChatService.ChatResult result = chatService.chat(phone, conversationId, message);
+        SaavanChatService.ChatResult result = chatService.chat(phone, conversationId, message, clientHistory);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("conversationId", result.conversationId);
         out.put("reply", result.reply);
@@ -99,7 +116,7 @@ public class AiChatController {
 
     @PostMapping("/feedback")
     public Map<String, Object> feedback(@AuthenticationPrincipal Jwt jwt,
-                                        @RequestBody Map<String, Object> body) {
+                                        @RequestBody(required = false) Map<String, Object> body) {
         String phone = requirePhone(jwt);
         if (body == null) throw new IllegalArgumentException("feedback is required");
         int rating;
@@ -113,12 +130,58 @@ public class AiChatController {
         }
         Long conversationId = toLong(body.get("conversationId"));
         Long messageId = toLong(body.get("messageId"));
+        if (conversationId != null && !chatService.ownsConversation(phone, conversationId)) {
+            throw new IllegalArgumentException("conversation not found");
+        }
+        if (messageId != null && !chatService.ownsMessage(phone, messageId, conversationId)) {
+            throw new IllegalArgumentException("message not found");
+        }
         String feedback = body.get("feedback") == null ? null : String.valueOf(body.get("feedback"));
         if (feedback != null && feedback.length() > 1000) feedback = feedback.substring(0, 1000);
         jdbc.update(
             "INSERT INTO ai_feedback (phone, conversation_id, message_id, rating, feedback) VALUES (?, ?, ?, ?, ?)",
             phone, conversationId, messageId, rating, feedback);
         return Map.of("saved", true);
+    }
+
+    private static ResponseEntity<Map<String, Object>> notFound() {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "conversation not found"));
+    }
+
+    private static String sanitizeGuestId(String guestId) {
+        if (guestId == null) return "";
+        String clean = guestId.trim().replaceAll("[^A-Za-z0-9_-]", "");
+        if (clean.length() > 64) clean = clean.substring(0, 64);
+        return clean;
+    }
+
+    private static String clientIp(HttpServletRequest request) {
+        if (request == null) return "unknown";
+        String forwarded = request.getHeader("X-Forwarded-For");
+        if (forwarded != null && !forwarded.isBlank()) {
+            int comma = forwarded.indexOf(',');
+            return (comma > 0 ? forwarded.substring(0, comma) : forwarded).trim();
+        }
+        String ip = request.getRemoteAddr();
+        return ip == null ? "unknown" : ip;
+    }
+
+    private static List<Map<String, String>> parseHistory(Object historyObj) {
+        List<Map<String, String>> history = new ArrayList<>();
+        if (!(historyObj instanceof List<?> list)) return history;
+        int start = Math.max(0, list.size() - 20);
+        for (int i = start; i < list.size(); i++) {
+            Object item = list.get(i);
+            if (!(item instanceof Map<?, ?> m)) continue;
+            Object roleObj = m.get("role");
+            Object contentObj = m.get("content");
+            if (roleObj == null || contentObj == null) continue;
+            String role = String.valueOf(roleObj);
+            String content = String.valueOf(contentObj);
+            if ((!"user".equals(role) && !"assistant".equals(role)) || content.isBlank()) continue;
+            history.add(Map.of("role", role, "content", content));
+        }
+        return history;
     }
 
     private static Long toLong(Object value) {

@@ -4,12 +4,15 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 
 import java.time.Duration;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class GeminiService {
 
@@ -29,7 +32,15 @@ public class GeminiService {
     private static final String MODEL = firstNonBlank(
         System.getenv("GEMINI_MODEL"),
         System.getenv("SAAVAN_AI_MODEL"),
-        "gemini-flash-lite-latest"
+        "gemini-3.5-flash-lite"
+    );
+
+    // Older aliases (for example gemini-flash-lite-latest) can be retired by Google.
+    // If the configured model is not accepted, try these current models in order.
+    private static final List<String> GEMINI_FALLBACK_MODELS = List.of(
+        "gemini-3.5-flash-lite",
+        "gemini-3.8-flash",
+        "gemini-3.1-flash-lite"
     );
 
     private static final String BASE_URL = resolveBaseUrl();
@@ -69,39 +80,88 @@ public class GeminiService {
     public String chat(List<Map<String, String>> messages, double temperature, int maxTokens) {
         if (!isConfigured()) return null;
         String url = completionsUrl(BASE_URL);
-        try {
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.setBearerAuth(API_KEY);
+
+        for (String model : candidateModels()) {
             Map<String, Object> body = new java.util.LinkedHashMap<>();
-            body.put("model", MODEL);
+            body.put("model", model);
             body.put("messages", messages);
             body.put("max_tokens", maxTokens);
             body.put("temperature", temperature);
-
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_JSON);
-            headers.setBearerAuth(API_KEY);
             HttpEntity<Map<String, Object>> entity = new HttpEntity<>(body, headers);
 
-            ResponseEntity<Map> response = restTemplate.postForEntity(url, entity, Map.class);
-            if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
-                Object choicesObj = response.getBody().get("choices");
-                if (choicesObj instanceof List<?> choices && !choices.isEmpty()) {
-                    Object first = choices.get(0);
-                    if (first instanceof Map<?, ?> choice) {
-                        Object msgObj = choice.get("message");
-                        if (msgObj instanceof Map<?, ?> msgMap) {
-                            Object content = msgMap.get("content");
-                            if (content != null) {
-                                String text = String.valueOf(content).trim();
-                                if (!text.isBlank()) return text;
-                            }
-                        }
+            for (int attempt = 1; attempt <= 2; attempt++) {
+                try {
+                    ResponseEntity<Map> response = restTemplate.postForEntity(url, entity, Map.class);
+                    if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
+                        String text = extractReply(response.getBody());
+                        if (text != null) return text;
+                        System.err.println("[saavan-ai] model=" + model + " response had no reply text");
+                    }
+                    break;
+                } catch (RestClientResponseException e) {
+                    int status = e.getStatusCode().value();
+                    String detail = e.getResponseBodyAsString();
+                    if (detail.length() > 300) detail = detail.substring(0, 300);
+                    System.err.println("[saavan-ai] model=" + model + " HTTP " + status + " (try " + attempt + "): " + detail);
+                    String lowerDetail = detail.toLowerCase();
+                    if (status == 401 || status == 403 || (status == 400 && lowerDetail.contains("api key"))) {
+                        // Bad or missing key: other models will fail the same way.
+                        return null;
+                    }
+                    if (status == 400 || status == 404) {
+                        // Model not found or retired: try the next model.
+                        break;
+                    }
+                    // 429 or 5xx: one short retry.
+                } catch (Exception e) {
+                    String detail = String.valueOf(e.getMessage());
+                    if (detail.length() > 300) detail = detail.substring(0, 300);
+                    System.err.println("[saavan-ai] model=" + model + " request failed (try " + attempt + ") ("
+                        + url + "): " + e.getClass().getSimpleName() + ": " + detail);
+                }
+                if (attempt == 1) {
+                    try {
+                        Thread.sleep(500);
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        return null;
                     }
                 }
             }
-        } catch (Exception e) {
-            System.err.println("[saavan-ai] request failed (" + url + "): " + e.getClass().getSimpleName() + ": " + e.getMessage());
         }
         return null;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static String extractReply(Map<?, ?> body) {
+        Object choicesObj = body.get("choices");
+        if (choicesObj instanceof List<?> choices && !choices.isEmpty()) {
+            Object first = choices.get(0);
+            if (first instanceof Map<?, ?> choice) {
+                Object msgObj = choice.get("message");
+                if (msgObj instanceof Map<?, ?> msgMap) {
+                    Object content = msgMap.get("content");
+                    if (content != null) {
+                        String text = String.valueOf(content).trim();
+                        if (!text.isBlank()) return text;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private static Set<String> candidateModels() {
+        Set<String> models = new LinkedHashSet<>();
+        models.add(MODEL);
+        if (MODEL.toLowerCase().startsWith("gemini")) {
+            models.addAll(GEMINI_FALLBACK_MODELS);
+        }
+        return models;
     }
 
     private static String completionsUrl(String base) {

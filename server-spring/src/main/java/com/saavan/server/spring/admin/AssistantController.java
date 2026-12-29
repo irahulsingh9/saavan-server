@@ -4,6 +4,9 @@ import com.saavan.server.spring.ai.GeminiService;
 import com.saavan.server.spring.ai.SaavanChatService;
 import com.saavan.server.spring.ai.SaavanKnowledgeService;
 import com.saavan.server.spring.ai.SaavanRuleResponder;
+import com.saavan.server.spring.config.RateLimitException;
+import com.saavan.server.spring.config.RateLimiter;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.*;
 
@@ -17,6 +20,7 @@ import java.util.Map;
 public class AssistantController {
 
     private final GeminiService gemini = new GeminiService();
+    private final RateLimiter limiter = new RateLimiter(60, 10 * 60 * 1000L);
     private final JdbcTemplate jdbc;
 
     public AssistantController(JdbcTemplate jdbc) {
@@ -24,9 +28,13 @@ public class AssistantController {
     }
 
     @PostMapping("/chat")
-    public Map<String, Object> chat(@RequestBody Map<String, Object> body) {
-        String message = body == null ? "" : String.valueOf(body.getOrDefault("message", "")).trim();
-        if (message.length() > 1000) message = message.substring(0, 1000);
+    public Map<String, Object> chat(@RequestBody(required = false) Map<String, Object> body,
+                                    HttpServletRequest request) {
+        if (!limiter.allow(clientIp(request))) {
+            throw new RateLimitException("too many requests, try later");
+        }
+        String message = body == null || body.get("message") == null ? "" : String.valueOf(body.get("message")).trim();
+        if (message.length() > 2000) message = message.substring(0, 2000);
         String reply = null;
         String mode = "rules";
 
@@ -45,7 +53,7 @@ public class AssistantController {
 
             Object historyObj = body == null ? null : body.get("history");
             if (historyObj instanceof List<?> history) {
-                int start = Math.max(0, history.size() - 10);
+                int start = Math.max(0, history.size() - 12);
                 for (int i = start; i < history.size(); i++) {
                     Object item = history.get(i);
                     if (item instanceof Map<?, ?> m) {
@@ -53,6 +61,7 @@ public class AssistantController {
                         Object contentObj = m.get("content");
                         String role = roleObj == null ? "" : String.valueOf(roleObj);
                         String content = contentObj == null ? "" : String.valueOf(contentObj);
+                        if (content.length() > 2000) content = content.substring(0, 2000);
                         if (("user".equals(role) || "assistant".equals(role)) && !content.isBlank()) {
                             messages.add(Map.of("role", role, "content", content));
                         }
@@ -61,7 +70,7 @@ public class AssistantController {
             }
 
             messages.add(Map.of("role", "user", "content", message));
-            String aiReply = gemini.chat(messages, 0.5, 450);
+            String aiReply = gemini.chat(messages, 0.5, 600);
             if (aiReply != null && !aiReply.isBlank()) {
                 reply = aiReply;
                 mode = "ai";
@@ -77,6 +86,17 @@ public class AssistantController {
         out.put("assistant", "Saavan Virtual Assistant");
         out.put("mode", mode);
         return out;
+    }
+
+    private static String clientIp(HttpServletRequest request) {
+        if (request == null) return "unknown";
+        String forwarded = request.getHeader("X-Forwarded-For");
+        if (forwarded != null && !forwarded.isBlank()) {
+            int comma = forwarded.indexOf(',');
+            return (comma > 0 ? forwarded.substring(0, comma) : forwarded).trim();
+        }
+        String ip = request.getRemoteAddr();
+        return ip == null ? "unknown" : ip;
     }
 
     @GetMapping("/topics")
