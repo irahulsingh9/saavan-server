@@ -6,6 +6,7 @@ import com.saavan.server.spring.ai.SaavanKnowledgeService;
 import com.saavan.server.spring.ai.SaavanRuleResponder;
 import com.saavan.server.spring.config.RateLimitException;
 import com.saavan.server.spring.config.RateLimiter;
+import com.saavan.server.spring.security.UnauthorizedException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.*;
@@ -22,9 +23,11 @@ public class AssistantController {
     private final GeminiService gemini = new GeminiService();
     private final RateLimiter limiter = new RateLimiter(60, 10 * 60 * 1000L);
     private final JdbcTemplate jdbc;
+    private final AdminService admin;
 
-    public AssistantController(JdbcTemplate jdbc) {
+    public AssistantController(JdbcTemplate jdbc, AdminService admin) {
         this.jdbc = jdbc;
+        this.admin = admin;
     }
 
     @PostMapping("/chat")
@@ -100,7 +103,10 @@ public class AssistantController {
     }
 
     @GetMapping("/diag")
-    public Map<String, Object> diag() {
+    public Map<String, Object> diag(@RequestHeader(value = "X-Admin-Key", required = false) String key) {
+        if (!admin.isConfigured() || !admin.isAuthorized(key)) {
+            throw new UnauthorizedException("admin authentication required");
+        }
         return Map.of(
             "configured", gemini.isConfigured(),
             "info", GeminiService.debugInfo()
@@ -117,11 +123,11 @@ public class AssistantController {
             ),
             "faqs", List.of(
                 Map.of("q", "How do I play music?", "a", "Tap any track in the list. Tap the play button to start. Use next/previous to navigate."),
-                Map.of("q", "How do I create a playlist?", "a", "Go to Library → Create Playlist. Give it a name, then add tracks."),
+                Map.of("q", "How do I create a playlist?", "a", "Go to Library -> Create Playlist. Give it a name, then add tracks."),
                 Map.of("q", "How do I like a song?", "a", "Tap the heart icon next to any track. Liked songs appear in your Library."),
                 Map.of("q", "How do I search for music?", "a", "Use the search bar at the top of the tracks screen. Search by title, artist, or album."),
-                Map.of("q", "How do I change audio quality?", "a", "Go to Settings → Streaming Quality. Choose Lossless, High, or Normal."),
-                Map.of("q", "How do I delete my account?", "a", "Go to Profile → Delete Account. This permanently removes all your data."),
+                Map.of("q", "How do I change audio quality?", "a", "Go to Settings -> Streaming Quality. Choose Lossless, High, or Normal."),
+                Map.of("q", "How do I delete my account?", "a", "Go to Profile -> Delete Account. This permanently removes all your data."),
                 Map.of("q", "Is my data private?", "a", "Yes. Saavan stores your data on your own server. No third-party tracking or analytics."),
                 Map.of("q", "Who made Saavan?", "a", "Saavan is built by Rahul Singh. It's open source under MIT license."),
                 Map.of("q", "How do I download music for offline?", "a", "Long-press a track and select Download. Downloaded tracks are available offline."),
