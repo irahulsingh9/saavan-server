@@ -82,11 +82,12 @@ public class GeminiService {
 
     public static String debugInfo() {
         StringBuilder keyInfo = new StringBuilder();
-        for (int i = 0; i < API_KEYS.size(); i++) {
-            if (i > 0) keyInfo.append(',');
-            keyInfo.append(API_KEYS.get(i).length());
+        for (String name : new String[] {"SAAVAN_AI_API_KEY", "GEMINI_API_KEY", "OPENAI_API_KEY"}) {
+            String value = System.getenv(name);
+            if (keyInfo.length() > 0) keyInfo.append(',');
+            keyInfo.append(name).append('=').append(value == null ? "null" : String.valueOf(value.trim().length()));
         }
-        return "base=" + BASE_URL + " model=" + MODEL + " keyLengths=[" + keyInfo + "] lastError=" + lastError;
+        return "base=" + BASE_URL + " model=" + MODEL + " envLengths=[" + keyInfo + "] lastError=" + lastError;
     }
 
     public boolean isConfigured() {
