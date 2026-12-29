@@ -102,17 +102,6 @@ public class AssistantController {
         return ip == null ? "unknown" : ip;
     }
 
-    @GetMapping("/diag")
-    public Map<String, Object> diag(@RequestHeader(value = "X-Admin-Key", required = false) String key) {
-        if (!admin.isConfigured() || !admin.isAuthorized(key)) {
-            throw new UnauthorizedException("admin authentication required");
-        }
-        return Map.of(
-            "configured", gemini.isConfigured(),
-            "info", GeminiService.debugInfo()
-        );
-    }
-
     @GetMapping("/topics")
     public Map<String, Object> topics() {
         return Map.of(

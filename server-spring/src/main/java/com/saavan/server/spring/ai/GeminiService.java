@@ -78,17 +78,7 @@ public class GeminiService {
         return new RestTemplate(factory);
     }
 
-    public static volatile String lastError = "";
-
-    public static String debugInfo() {
-        StringBuilder keyInfo = new StringBuilder();
-        for (String name : new String[] {"SAAVAN_AI_API_KEY", "GEMINI_API_KEY", "OPENAI_API_KEY"}) {
-            String value = System.getenv(name);
-            if (keyInfo.length() > 0) keyInfo.append(',');
-            keyInfo.append(name).append('=').append(value == null ? "null" : String.valueOf(value.trim().length()));
-        }
-        return "base=" + BASE_URL + " model=" + MODEL + " envLengths=[" + keyInfo + "] lastError=" + lastError;
-    }
+    private static volatile String lastError = "";
 
     public boolean isConfigured() {
         return !BASE_URL.isEmpty() && !API_KEYS.isEmpty();
