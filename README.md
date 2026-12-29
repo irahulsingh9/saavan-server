@@ -1,135 +1,75 @@
-# Saavan Server
+﻿# Saavan Server
 
-Open-source personal music server. Java-based. Part of the Saavan advanced music platform.
+Open-source personal music server (Java/Spring Boot). Part of the Saavan music platform.
 
-License: MIT (see `LICENSE`). Anyone can self-host, change and share it. Production setup guide: `SECURITY.md` and `docs/security/`.
+License: MIT (see `LICENSE`). Production/security notes: `SECURITY.md` and `docs/security/`.
+
+## Live
+- Website/server: https://saavan-server.onrender.com
+- Health: `GET /health` → `saavan-spring-ok`
+- Readiness (DB): `GET /ready` → 200 when DB reachable, 503 when not ready
 
 ## Modules
-
-- `server-spring` - Spring Boot REST server.
+- `server-spring` - Spring Boot REST server (**production**).
 - `server-plain` - Plain Java HttpServer (no framework).
 - `server-micronaut` - Micronaut REST server.
-- `core-cpp` - Shared C++ core (audio/processing). Planned.
-- `data-python` - Data pipelines (Python). Planned.
-- `data-scala` - Listening analytics in Scala 3. Reads `listening_history` and prints a JSON report. See `data-scala/README.md`.
+- `data-scala` - Listening analytics (Scala 3).
+- `core-cpp` / `data-python` - planned.
 
-## Build
+## Quick start (local)
+1. Install Java 17+ and Maven.
+2. Create PostgreSQL DB `saavan`.
+3. Copy env template and set values (never commit real secrets):
+   - Windows PowerShell: `Copy-Item .env.example .env`
+   - Linux/macOS: `cp .env.example .env`
+4. Run:
+   - Windows: `powershell -ExecutionPolicy Bypass -File scripts/run-local.ps1`
+   - Linux/macOS: `bash scripts/run-local.sh`
 
-Gradle (root): `./gradlew build`
-Maven (root): `mvn -q -pl . install`
+Build jar:
+- Windows: `powershell -ExecutionPolicy Bypass -File scripts/build.ps1`
+- Linux/macOS: `bash scripts/build.sh`
+- Manual: `mvn -pl server-spring -DskipTests package`
 
-No build tools installed locally yet; this is the skeleton.
+## Required env vars (production)
+Set these in Render/host env (not in git):
+- `SAAVAN_DB_URL` or `SAAVAN_DB_HOST/PORT/NAME/USER/PASSWORD`
+- `SAAVAN_DB_USER`, `SAAVAN_DB_PASSWORD`
+- `SAAVAN_JWT_KEY_DIR` (writable path; Render uses `/tmp/saavan-keys`)
+- `SAAVAN_STREAM_SECRET` (long random)
+- `SAAVAN_OTP_HMAC_KEY` (long random)
+- `SAAVAN_ADMIN_KEY` (long random; admin dashboard)
+- `SAAVAN_TRUST_PROXY=true` behind Render/reverse proxy
 
-## OTP auth (phone + OTP)
+Optional:
+- `SAAVAN_MEDIA_DIR` (default `media` / Render `/tmp/saavan-media`)
+- `SAAVAN_SMS_SHOW_OTP=false` (keep false in prod)
+- `SAAVAN_APK_UNLOCK_AT` (download gate, ISO datetime)
 
-Endpoints (all three modules):
-- POST /auth/otp/request  body: {"phone":"..."}
-- POST /auth/otp/verify    body: {"phone":"...","otp":"123456"}
+### AI assistant (free tier)
+Assistant endpoint: `POST /api/assistant/chat`.
+Use a free provider key in env only (no paid credits required):
+- Groq (OpenAI-compatible): `SAAVAN_AI_URL=https://api.groq.com/openai/v1/chat/completions`, `SAAVAN_AI_MODEL=openai/gpt-oss-20b`, `SAAVAN_AI_API_KEY=<groq key>`
+- Google AI Studio/Gemini: `SAAVAN_AI_URL=https://generativelanguage.googleapis.com/v1beta/openai/chat/completions`, `SAAVAN_AI_MODEL=gemini-3.5-flash-lite`, `SAAVAN_AI_API_KEY=<ai studio key>`
 
-Storage: PostgreSQL (localhost:5432/saavan, user postgres).
-SMS: pluggable sender. Default console (OTP printed to stdout). Set -Dsms.provider=smpp for self-hosted SMPP (configure -Dsmpp.host, -Dsmpp.port, -Dsmpp.systemId, -Dsmpp.password, -Dsmpp.sourceAddr). No third-party gateway dependency.
+## API (main)
+- `POST /auth/otp/request` body: `{"phone":"+91..."}` (rate-limited by phone+IP+device)
+- `POST /auth/otp/verify` body: `{"phone":"+91...","otp":"123456","requestId":123}` (requestId optional for older clients; OTP is one-time + TTL + attempt-limited)
+- `POST /auth/token/refresh` / `POST /auth/logout`
+- `GET /music/tracks`, `GET /music/tracks/{id}/stream-url`
+- `GET /music/stream/{id}?expires=...&sig=...` (signed, supports HTTP Range `206`)
+- `GET /api/download/status`, `GET /downloads/saavan-app.apk` (server-side time gate)
+- `GET /admin/` (admin dashboard; requires `SAAVAN_ADMIN_KEY`)
 
-## Music endpoints (Spring Boot module, port 8081)
+## Security notes
+- No real secrets in git. Use `.env.example` as template.
+- OTPs are HMAC-hashed, short-lived, one-time, attempt-limited; verify/request endpoints are rate-limited.
+- JWT/stream/admin secrets must come from env.
+- Admin dashboard is privacy-safe (no OTP/password/token/personal device data).
 
-- GET /health - returns `saavan-spring-ok`.
-- GET /ready - pings PostgreSQL, 200 or 503.
-- GET /music/tracks - lists tracks from the `tracks` table, with a `streamUrl` for each.
-- GET /music/tracks/{id}/stream-url - returns `{trackId, url, expiresIn}`. 404 if the track does not exist.
-- GET /music/stream/{id} - streams the audio file with `Accept-Ranges: bytes`. Supports Range requests (206).
-
-The table is seeded with 3 demo tracks. On startup, the server writes small WAV tone files into the `media/` folder (`saavan.media.dir`) if they are missing. Real tracks can be added by inserting rows with a matching `file_name` in that folder.
-
-## Free public HTTPS link (no domain, no account)
-
-For phones on mobile data, without a domain, run the free Cloudflare quick tunnel on the server PC:
-
-Daily one-command start (starts the server in a new window and then the tunnel):
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run/start-saavan.ps1
-```
-
-Tunnel only (server already running):
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run/start-free-tunnel.ps1
-```
-
-It downloads `cloudflared.exe` once into `%USERPROFILE%\tools\cloudflared`, opens a tunnel to `http://127.0.0.1:8081` and prints a `https://....trycloudflare.com` link. Paste that link into the Saavan app's Server link box. Keep the window open while using the app. The link changes when the script restarts.
-
-## Permanent free public link (Render, connected to GitHub)
-
-The repo has `Dockerfile` and `render.yaml` for Render. Render gives a permanent HTTPS link like `https://saavan-server.onrender.com`, builds from this GitHub repo on every push, and needs no credit card.
-
-One-click deploy (sign in with GitHub): https://render.com/deploy?repo=https://github.com/irahulsingh9/saavan-server
-
-Render free plan limits:
-- The web service sleeps after 15 minutes without traffic and wakes in about 1 minute.
-- The free PostgreSQL database expires 30 days after creation. Create a new free database and update `SAAVAN_DB_HOST`, `SAAVAN_DB_PORT`, `SAAVAN_DB_NAME`, `SAAVAN_DB_USER`, `SAAVAN_DB_PASSWORD` to keep the data (or use another PostgreSQL host).
-- Server files in `/tmp` are lost on restart. JWT keys and demo audio files are created again at startup; users login again after a restart.
-- OTP SMS: the default console sender prints the OTP only in the Render logs (`SAAVAN_SMS_SHOW_OTP=false` hides the digits). Ordinary users cannot read it. A real SMS sender is needed before public users can login.
-
-After deploy, put the `https://....onrender.com` link into `app-config.json` in the `saavan-android` repo so the app shows it to all users.
-
-
-## Description
-
-Saavan Music is a free, open-source, self-hosted music platform. You run the server on your own computer or host, and the Android app plays music from it. No third-party auth, no paid domain, no vendor lock-in. The server is written in Java (Spring Boot, plain Java, Micronaut variants) with PostgreSQL for storage and Scala for analytics.
-
-Permanent public link for all users: https://saavan-server.onrender.com
-
-## Features
-
-Live now:
-- Phone + OTP login (self-hosted OTP, no third-party SMS gateway).
-- JWT access tokens (15 min) with automatic refresh and token-family revocation on logout.
-- Music track list and audio streaming with HTTP Range support (206).
-- Signed stream URLs and HMAC-based OTP.
-- PostgreSQL storage with Flyway migrations.
-- Scala 3 analytics report over listening history.
-- Free Cloudflare quick tunnel and permanent Render hosting (no domain needed).
-- Android app: encrypted token storage (AES-256-GCM, Android Keystore), server link box, About dialog.
-
-Coming soon:
-- Full player (play/pause/seek/queue).
-- Library, playlists, search.
-- Download for offline playback.
-- Real SMS sender for public users (needs your own gateway account).
-- C++ audio core and Python data pipelines.
-
-## FAQ
-
-Q: Do I need a domain?
-A: No. Use the free Cloudflare quick tunnel or the free Render link.
-
-Q: Is it free?
-A: Yes. The code is open source and self-hosted. Hosting can be free on Render.
-
-Q: Where do users get the app?
-A: From the GitHub Releases page of the Android repo (APK). Install unknown apps must be allowed.
-
-Q: How do users set the server link?
-A: The app reads a shared default from a public config file on first run. Users can also type their own link in the Server link box.
-
-Q: Is my data sent to any third party?
-A: No. Everything runs on your own server and database.
-
-Q: Which licenses apply?
-A: The project ships multiple open-source licenses under the licenses/ folder. The primary license is MIT.
-
-## Developer
-
-Developer: Rahul Singh
-GitHub: https://github.com/irahulsingh9
-
-## Licenses
-
-This repository includes the following open-source licenses under licenses/:
-AGPL-3.0, Apache-2.0, BSD-2-Clause, BSD-3-Clause, BSL-1.0, CC0-1.0, EPL-2.0, GPL-2.0, GPL-3.0, LGPL-2.1, LGPL-3.0, MIT, MPL-2.0, Unlicense.
-
-All licenses are primary: you may choose any one of them (see LICENSE and licenses/).
+## Deploy (Render)
+Repo includes `Dockerfile` and `render.yaml`. Render gives a permanent HTTPS URL and builds on push. Set env vars in Render dashboard (especially DB, secrets, admin key, AI key). Free instances may sleep when idle (cold start).
 
 ## Admin dashboard
-- Dashboard: /admin/ (protected by SAAVAN_ADMIN_KEY).
-- Setup/usage: see server-spring/ADMIN_DASHBOARD.md.
-
+- Dashboard: `/admin/` (protected by `SAAVAN_ADMIN_KEY`).
+- Details: `server-spring/ADMIN_DASHBOARD.md`.

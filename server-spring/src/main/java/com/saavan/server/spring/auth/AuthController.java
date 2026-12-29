@@ -29,6 +29,8 @@ public class AuthController {
     private final RateLimiter verifyLimiter = new RateLimiter(10, WINDOW_MS);
     private final RateLimiter ipRequestLimiter = new RateLimiter(30, WINDOW_MS);
     private final RateLimiter ipVerifyLimiter = new RateLimiter(60, WINDOW_MS);
+    private final RateLimiter deviceRequestLimiter = new RateLimiter(10, WINDOW_MS);
+    private final RateLimiter deviceVerifyLimiter = new RateLimiter(20, WINDOW_MS);
     private final RateLimiter refreshLimiter = new RateLimiter(60, WINDOW_MS);
 
     // Set true only behind a trusted reverse proxy that sets X-Forwarded-For.
@@ -42,22 +44,27 @@ public class AuthController {
     }
 
     @PostMapping("/otp/request")
-    public Map<String, Object> requestOtp(@RequestBody Map<String, String> body, HttpServletRequest request) {
-        String phone = body == null ? null : body.get("phone");
+    public Map<String, Object> requestOtp(@RequestBody Map<String, Object> body, HttpServletRequest request) {
+        String phone = body == null ? null : str(body.get("phone"));
         if (phone == null || !PHONE.matcher(phone).matches()) {
             throw new IllegalArgumentException("invalid phone");
         }
         String ip = clientIp(request);
-        if (!requestLimiter.allow(phone) || !ipRequestLimiter.allow(ip)) {
+        String device = deviceId(request);
+        // Rate-limit by phone + IP + device to reduce OTP flood/abuse from one source.
+        if (!requestLimiter.allow("phone:" + phone)
+                || !ipRequestLimiter.allow("ip:" + ip)
+                || !deviceRequestLimiter.allow("dev:" + device)) {
             throw new RateLimitException("too many requests, try later");
         }
         return otpService.requestOtp(phone, ip);
     }
 
     @PostMapping("/otp/verify")
-    public Map<String, Object> verifyOtp(@RequestBody Map<String, String> body, HttpServletRequest request) {
-        String phone = body == null ? null : body.get("phone");
-        String otp = body == null ? null : body.get("otp");
+    public Map<String, Object> verifyOtp(@RequestBody Map<String, Object> body, HttpServletRequest request) {
+        String phone = body == null ? null : str(body.get("phone"));
+        String otp = body == null ? null : str(body.get("otp"));
+        Long requestId = body == null ? null : parseLong(body.get("requestId"));
         if (phone == null || !PHONE.matcher(phone).matches()) {
             throw new IllegalArgumentException("invalid phone");
         }
@@ -65,15 +72,19 @@ public class AuthController {
             throw new IllegalArgumentException("invalid otp");
         }
         String ip = clientIp(request);
-        if (!verifyLimiter.allow(phone) || !ipVerifyLimiter.allow(ip)) {
+        String device = deviceId(request);
+        // Rate-limit verify attempts by phone + IP + device to slow brute force.
+        if (!verifyLimiter.allow("phone:" + phone)
+                || !ipVerifyLimiter.allow("ip:" + ip)
+                || !deviceVerifyLimiter.allow("dev:" + device)) {
             throw new RateLimitException("too many attempts, try later");
         }
-        return otpService.verifyOtp(phone, otp, ip);
+        return otpService.verifyOtp(phone, otp, ip, requestId);
     }
 
     @PostMapping("/token/refresh")
-    public Map<String, Object> refreshToken(@RequestBody Map<String, String> body, HttpServletRequest request) {
-        String token = body == null ? null : body.get("refreshToken");
+    public Map<String, Object> refreshToken(@RequestBody Map<String, Object> body, HttpServletRequest request) {
+        String token = body == null ? null : str(body.get("refreshToken"));
         if (token == null || token.isBlank()) {
             throw new IllegalArgumentException("invalid refresh token");
         }
@@ -84,8 +95,8 @@ public class AuthController {
     }
 
     @PostMapping("/logout")
-    public Map<String, Object> logout(@RequestBody Map<String, String> body) {
-        String token = body == null ? null : body.get("refreshToken");
+    public Map<String, Object> logout(@RequestBody Map<String, Object> body) {
+        String token = body == null ? null : str(body.get("refreshToken"));
         if (token == null || token.isBlank()) {
             throw new IllegalArgumentException("invalid refresh token");
         }
@@ -102,10 +113,10 @@ public class AuthController {
     }
 
     @PostMapping("/profile")
-    public Map<String, Object> updateProfile(@RequestBody Map<String, String> body, @AuthenticationPrincipal Jwt jwt) {
+    public Map<String, Object> updateProfile(@RequestBody Map<String, Object> body, @AuthenticationPrincipal Jwt jwt) {
         if (jwt == null) throw new UnauthorizedException("authentication required");
         String phone = jwt.getSubject();
-        String name = body == null ? null : body.get("name");
+        String name = body == null ? null : str(body.get("name"));
         // Store profile info in app_events as a simple approach
         jdbc.update("INSERT INTO app_events (phone, event_type, method) VALUES (?,?,?)",
             phone, "profile_update", name == null ? "" : name);
@@ -144,5 +155,33 @@ public class AuthController {
             }
         }
         return request.getRemoteAddr();
+    }
+
+    private String deviceId(HttpServletRequest request) {
+        if (request == null) return "unknown-device";
+        String id = request.getHeader("X-Device-Id");
+        if (id == null || id.isBlank()) return "unknown-device";
+        id = id.trim();
+        // Bound length/charset to avoid log/header abuse; keep it as an opaque key only.
+        if (id.length() > 128) id = id.substring(0, 128);
+        return id.replaceAll("[^A-Za-z0-9._:-]", "_");
+    }
+
+    private Long parseLong(Object raw) {
+        if (raw == null) return null;
+        if (raw instanceof Number n) return n.longValue();
+        String s = raw.toString().trim();
+        if (s.isEmpty()) return null;
+        try {
+            return Long.parseLong(s);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private String str(Object raw) {
+        if (raw == null) return null;
+        String s = raw.toString();
+        return s;
     }
 }

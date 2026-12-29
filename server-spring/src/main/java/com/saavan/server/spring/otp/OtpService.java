@@ -68,9 +68,19 @@ public class OtpService {
     }
 
     public Map<String, Object> verifyOtp(String phone, String otp, String ip) {
-        var rows = jdbc.queryForList(
-            "SELECT id, otp_hash, salt, expires_at, attempts, verified FROM otp_requests WHERE phone=? ORDER BY id DESC LIMIT 1",
-            phone);
+        return verifyOtp(phone, otp, ip, null);
+    }
+
+    public Map<String, Object> verifyOtp(String phone, String otp, String ip, Long requestId) {
+        // When requestId is provided, bind verification to that OTP request to reduce replay/confusion.
+        // Otherwise fall back to latest request for backward compatibility with existing clients.
+        var rows = (requestId == null)
+            ? jdbc.queryForList(
+                "SELECT id, otp_hash, salt, expires_at, attempts, verified FROM otp_requests WHERE phone=? ORDER BY id DESC LIMIT 1",
+                phone)
+            : jdbc.queryForList(
+                "SELECT id, otp_hash, salt, expires_at, attempts, verified FROM otp_requests WHERE id=? AND phone=?",
+                requestId, phone);
         if (rows.isEmpty()) throw new IllegalArgumentException("No OTP request found");
 
         Map<String, Object> r = rows.get(0);
@@ -91,7 +101,14 @@ public class OtpService {
             throw new IllegalStateException("Too many attempts");
         }
 
-        jdbc.update("UPDATE otp_requests SET attempts = attempts + 1 WHERE id = ?", id);
+        // Count attempt before comparison so failed guesses cannot be replayed for free.
+        int updated = jdbc.update(
+            "UPDATE otp_requests SET attempts = attempts + 1 WHERE id = ? AND verified = FALSE AND attempts < ?",
+            id, MAX_ATTEMPTS);
+        if (updated != 1) {
+            audit.log(phone, "otp_race_blocked", null, ip);
+            throw new IllegalStateException("OTP not valid");
+        }
 
         if (!MessageDigest.isEqual(
                 hmacSha256(salt + otp).getBytes(StandardCharsets.UTF_8),
@@ -100,7 +117,14 @@ public class OtpService {
             throw new IllegalArgumentException("Invalid OTP");
         }
 
-        jdbc.update("UPDATE otp_requests SET verified = TRUE WHERE id = ?", id);
+        // One-time consume atomically: only the first successful verify wins.
+        int consumed = jdbc.update(
+            "UPDATE otp_requests SET verified = TRUE WHERE id = ? AND verified = FALSE",
+            id);
+        if (consumed != 1) {
+            audit.log(phone, "otp_replay_blocked", null, ip);
+            throw new IllegalStateException("Already verified");
+        }
         jdbc.update("INSERT INTO users (phone) VALUES (?) ON CONFLICT (phone) DO NOTHING", phone);
 
         Map<String, Object> result = tokens.issue(phone);

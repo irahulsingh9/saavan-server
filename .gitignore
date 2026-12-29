@@ -25,6 +25,7 @@ security-keys/
 *.pem
 .env
 .env.*
+!.env.example
 keystore.properties
 *.jks
 *.keystore
