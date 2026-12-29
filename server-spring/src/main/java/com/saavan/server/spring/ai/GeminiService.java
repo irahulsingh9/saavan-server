@@ -23,15 +23,20 @@ public class GeminiService {
         return "";
     }
 
-    private static final String API_KEY = firstNonBlank(
-        System.getenv("GEMINI_API_KEY"),
-        System.getenv("SAAVAN_AI_API_KEY"),
-        System.getenv("OPENAI_API_KEY")
-    );
+    private static final List<String> API_KEYS = resolveApiKeys();
+
+    private static List<String> resolveApiKeys() {
+        LinkedHashSet<String> keys = new LinkedHashSet<>();
+        for (String name : new String[] {"SAAVAN_AI_API_KEY", "GEMINI_API_KEY", "OPENAI_API_KEY"}) {
+            String value = System.getenv(name);
+            if (value != null && !value.trim().isEmpty()) keys.add(value.trim());
+        }
+        return List.copyOf(keys);
+    }
 
     private static final String MODEL = firstNonBlank(
-        System.getenv("GEMINI_MODEL"),
         System.getenv("SAAVAN_AI_MODEL"),
+        System.getenv("GEMINI_MODEL"),
         "gemini-3.5-flash-lite"
     );
 
@@ -47,21 +52,21 @@ public class GeminiService {
 
     private static String resolveBaseUrl() {
         String configured = firstNonBlank(
-            System.getenv("GEMINI_API_URL"),
-            System.getenv("SAAVAN_AI_URL")
+            System.getenv("SAAVAN_AI_URL"),
+            System.getenv("GEMINI_API_URL")
         );
         if (!configured.isEmpty()) return configured;
         if (MODEL.toLowerCase().startsWith("gemini")) {
             return "https://generativelanguage.googleapis.com/v1beta/openai";
         }
-        if (!API_KEY.isEmpty()) {
+        if (!API_KEYS.isEmpty()) {
             return "https://api.openai.com";
         }
         return "";
     }
 
     static {
-        System.out.println("[saavan-ai] base=" + BASE_URL + " model=" + MODEL + " keyPresent=" + (!API_KEY.isEmpty()));
+        System.out.println("[saavan-ai] base=" + BASE_URL + " model=" + MODEL + " keyPresent=" + (!API_KEYS.isEmpty()) + " keys=" + API_KEYS.size());
     }
 
     private final RestTemplate restTemplate = createRestTemplate();
@@ -74,16 +79,17 @@ public class GeminiService {
     }
 
     public boolean isConfigured() {
-        return !BASE_URL.isEmpty() && !API_KEY.isEmpty();
+        return !BASE_URL.isEmpty() && !API_KEYS.isEmpty();
     }
 
     public String chat(List<Map<String, String>> messages, double temperature, int maxTokens) {
         if (!isConfigured()) return null;
         String url = completionsUrl(BASE_URL);
 
+        for (String apiKey : API_KEYS) {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
-        headers.setBearerAuth(API_KEY);
+        headers.setBearerAuth(apiKey);
 
         for (String model : candidateModels()) {
             Map<String, Object> body = new java.util.LinkedHashMap<>();
@@ -109,8 +115,8 @@ public class GeminiService {
                     System.err.println("[saavan-ai] model=" + model + " HTTP " + status + " (try " + attempt + "): " + detail);
                     String lowerDetail = detail.toLowerCase();
                     if (status == 401 || status == 403) {
-                        // Bad or missing key/permission: other models will fail the same way.
-                        return null;
+                        // Bad or missing key/permission: try the next configured key.
+                        break;
                     }
                     if (status == 400 || status == 404) {
                         // Bad request for this model (retired/unsupported payload): try the next model.
@@ -133,6 +139,7 @@ public class GeminiService {
                     }
                 }
             }
+        }
         }
         return null;
     }
