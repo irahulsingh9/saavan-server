@@ -68,7 +68,9 @@ Use a free provider key in env only (no paid credits required):
 - Admin dashboard is privacy-safe (no OTP/password/token/personal device data).
 
 ## Deploy (Render)
-Repo includes `Dockerfile` and `render.yaml`. Render gives a permanent HTTPS URL and builds on push. Set env vars in Render dashboard (especially DB, secrets, admin key, AI key). Free instances may sleep when idle (cold start).
+Repo includes `Dockerfile` and `render.yaml`. Render gives a permanent HTTPS URL. Set env vars in Render dashboard (especially DB, secrets, admin key, AI key; never commit them). Free instances may sleep when idle (cold start).
+
+The live service (`srv-dcnlptm8bjmc73fso4o0`) currently uses a **Deploy Hook** rather than GitHub auto-deploy: after pushing `main`, trigger the deploy hook or use **Manual Deploy -> Deploy latest commit** in the Render dashboard and wait ~2 minutes for the build to finish. A `render.yaml` blueprint deployment can use GitHub auto-deploy instead.
 
 ## Admin dashboard
 - Dashboard: `/admin/` (protected by `SAAVAN_ADMIN_KEY`).

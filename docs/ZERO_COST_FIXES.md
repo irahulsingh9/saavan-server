@@ -9,6 +9,7 @@ All items below use free tiers / existing infrastructure. Nothing here requires 
 - `GET /ready` = readiness (checks PostgreSQL via `SELECT 1`, returns `503 {"status":"not ready"}` during startup, `Cache-Control: no-store`).
 - Dynamic API, auth, download-gate and site responses return `Cache-Control: no-store` (`WebConfig.java`), so cold-start state and OTP limits are never served stale from a browser or proxy cache.
 - Website (`index.html`) uses `saavanFetch()`: 15s timeout + exponential backoff retries (600ms, 1200ms, 1800ms) on network errors and HTTP 502/503/504, with a visible "Server is waking up (free hosting can take ~30 seconds)" status; non-idempotent POSTs do not auto-retry.
+- Deployment: the live Render service is triggered by a Deploy Hook (or Manual Deploy -> Deploy latest commit), not GitHub auto-deploy. After pushing `main`, trigger the hook and confirm `/health` and `/ready` before relying on the new build.
 - Android (`AuthApi.kt`) uses 10s connect / 20s read timeouts + bounded exponential backoff for idempotent GETs, and refreshes the access token once on 401 (`SessionManager.kt`).
 
 ### API vs audio delivery separation
