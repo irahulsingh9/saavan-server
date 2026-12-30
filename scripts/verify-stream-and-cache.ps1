@@ -12,14 +12,24 @@ function Check($name, $ok, $detail) {
   else { Write-Host "FAIL  $name :: $detail" -ForegroundColor Red; $script:fails++ }
 }
 
-function GetRaw($path, $headers = @{}) {
-  try {
-    $r = Invoke-WebRequest -Uri ($BaseUrl + $path) -Method Get -Headers $headers -UseBasicParsing -TimeoutSec 15
-    return @{ code = [int]$r.StatusCode; headers = $r.Headers; body = $r.Content }
-  } catch {
-    $resp = $_.Exception.Response
-    return @{ code = (if ($resp) { [int]$resp.StatusCode } else { 0 }); headers = (if ($resp) { $resp.Headers } else { @{} }); body = '' }
+Add-Type -AssemblyName System.Net.Http
+$httpClient = [System.Net.Http.HttpClient]::new()
+$httpClient.Timeout = [TimeSpan]::FromSeconds(15)
+
+function GetRaw($path, $range = '') {
+  $req = [System.Net.Http.HttpRequestMessage]::new([System.Net.Http.HttpMethod]::Get, ($BaseUrl + $path))
+  if ($range) { $req.Headers.TryAddWithoutValidation('Range', $range) | Out-Null }
+  $resp = $httpClient.SendAsync($req).Result
+  $hdrs = @{}
+  foreach ($h in $resp.Headers) {
+    $key = if ($hdrs.ContainsKey($h.Key)) { $h.Key + '-resp' } else { $h.Key }
+    $hdrs[$key] = ($h.Value -join ', ')
   }
+  foreach ($h in $resp.Content.Headers) {
+    $key = if ($hdrs.ContainsKey($h.Key)) { $h.Key + '-content' } else { $h.Key }
+    $hdrs[$key] = ($h.Value -join ', ')
+  }
+  return @{ code = [int]$resp.StatusCode; headers = $hdrs; body = $resp.Content.ReadAsStringAsync().Result }
 }
 
 # Cold-start probes and cache policy
@@ -50,16 +60,16 @@ if ([string]::IsNullOrWhiteSpace($StreamSecret)) {
   Write-Host 'INFO  Set SAAVAN_STREAM_SECRET to also test signed audio Range requests.'
 } else {
   $expires = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds() + 240
-  $hmac = New-Object System.Security.Cryptography.HMACSHA256([Text.Encoding]::UTF8.GetBytes($StreamSecret))
+  $hmac = [System.Security.Cryptography.HMACSHA256]::new([Text.Encoding]::UTF8.GetBytes($StreamSecret))
   $sig = -join ($hmac.ComputeHash([Text.Encoding]::UTF8.GetBytes("$TrackId`:$expires")) | ForEach-Object { $_.ToString('x2') })
   $path = "/music/stream/$TrackId`?expires=$expires&sig=$sig"
 
-  $range = GetRaw $path @{ 'Range' = 'bytes=0-1023' }
+  $range = GetRaw $path 'bytes=0-1023'
   Check 'signed stream Range 206' ($range.code -eq 206) "code=$($range.code)"
   Check 'Content-Range header present' ("$($range.headers['Content-Range'])" -like 'bytes 0-1023/*') "content-range=$($range.headers['Content-Range'])"
   Check 'audio edge-cacheable' ("$($range.headers['Cache-Control'])" -like '*public*max-age*') "cache=$($range.headers['Cache-Control'])"
 
-  $bad = GetRaw $path @{ 'Range' = 'bytes=9999999999-' }
+  $bad = GetRaw $path 'bytes=9999999999-'
   Check 'invalid Range returns 416' ($bad.code -eq 416) "code=$($bad.code)"
 }
 
