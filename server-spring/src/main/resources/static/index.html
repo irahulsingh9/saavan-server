@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Saavan Music | Self-Hosted Music Server</title>
-<meta name="description" content="Saavan Music is a free, open-source, self-hosted music server and Android app. Stream your own collection without ads, tracking, or third-party accounts.">
-<meta name="keywords" content="Saavan Music, Saavan Music Server, Saavan, music server, self hosted music server, open source music server, personal music server, private music streaming, Saavan app, Android music server, your music your server">
+<meta name="description" content="Saavan Music is a free, open-source, self-hosted music server. Stream your own collection through a private API and web dashboard without ads, tracking, or third-party accounts.">
+<meta name="keywords" content="Saavan Music, Saavan Music Server, Saavan, music server, self hosted music server, open source music server, personal music server, private music streaming, your music your server">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
 <meta name="google-site-verification" content="oJXFQ0YVE0BQHVK5MeQbDuaX_OSxJ6QBBuv1lOnGoEE">
 <meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
@@ -25,7 +25,7 @@
 <meta property="og:site_name" content="Saavan Music">
 <meta property="og:locale" content="en_IN">
 <meta property="og:title" content="Saavan Music | Self-Hosted Music Server">
-<meta property="og:description" content="Saavan Music is a free, open-source, self-hosted music server and Android app. Stream your own collection without ads, tracking, or third-party accounts.">
+<meta property="og:description" content="Saavan Music is a free, open-source, self-hosted music server. Stream your own collection without ads, tracking, or third-party accounts.">
 <meta property="og:url" content="https://saavan-server.onrender.com/">
 <meta property="og:image" content="https://saavan-server.onrender.com/assets/saavan_logo_name.png">
 <meta property="og:image:alt" content="Saavan Music logo">
@@ -48,7 +48,7 @@
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/saavan_icon.png?v=2">
 <link rel="apple-touch-icon" href="/assets/saavan_icon.png?v=2">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebSite","name":"Saavan Music","url":"https://saavan-server.onrender.com/","description":"Saavan Music is a free, open-source, self-hosted music server and Android app."}
+{"@context":"https://schema.org","@type":"WebSite","name":"Saavan Music","url":"https://saavan-server.onrender.com/","description":"Saavan Music is a free, open-source, self-hosted music server."}
 </script>
 <style>
   :root {
@@ -352,41 +352,7 @@
   .step h3 { font-size: 21px; font-weight: 700; color: var(--ink); margin-top: 10px; letter-spacing: -0.4px; }
   .step p { font-size: 15px; color: var(--muted); margin-top: 8px; line-height: 1.55; max-width: 360px; }
 
-  /* 03 App preview */
-  .s-preview { padding-top: 76px; padding-bottom: 80px; }
-  .preview-grid { display: grid; grid-template-columns: minmax(0, 1fr) 592px; gap: 56px; align-items: center; }
-  .preview-left .sec-title { margin-top: 16px; }
-  .preview-tabs { display: flex; gap: 8px; margin-top: 26px; }
-  .ptab {
-    height: 40px; padding: 0 18px; border-radius: 12px;
-    border: 1px solid var(--line); background: var(--surface);
-    font-size: 13.5px; font-weight: 600; color: var(--ink); cursor: pointer;
-    transition: background 0.2s, color 0.2s, border-color 0.2s;
-  }
-  .ptab.active { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
-  .preview-desc { font-size: 15px; color: var(--muted); margin-top: 24px; max-width: 430px; line-height: 1.6; }
-  .arrow-link {
-    display: inline-flex; align-items: center; gap: 6px;
-    font-size: 14.5px; font-weight: 700; color: var(--green); margin-top: 20px;
-  }
-  .arrow-link svg { width: 15px; height: 15px; transition: transform 0.2s; }
-  .arrow-link:hover svg { transform: translate(2px, -2px); }
-  .preview-card {
-    position: relative; height: 428px; border-radius: 24px;
-    background-color: var(--mint); border: 1px solid var(--mint-line);
-    overflow: hidden;
-  }
-  .phone {
-    width: 253px; margin: 44px auto 0;
-    border-radius: 38px 38px 0 0;
-    border: 6px solid #0b1220; border-bottom: 0;
-    box-shadow: 0 0 0 2px rgba(255,255,255,0.12), 0 20px 40px rgba(10,25,18,0.25);
-    overflow: hidden; background: #141230;
-  }
-  .phone img { display: block; width: 100%; height: auto; }
-  .phone video { display: block; width: 100%; height: auto; }
-
-  /* 04 Download */
+  /* 03 Server access */
   .s-download { padding-top: 80px; }
   .download-card {
     background: #1d4a3a;
@@ -401,7 +367,7 @@
     display: inline-flex; align-items: center; gap: 9px;
     height: 46px; padding: 0 20px; margin-top: 26px;
     border-radius: 12px; background: var(--lime); color: #12251c;
-    font-weight: 700; font-size: 14.5px; border: 0; cursor: pointer;
+    font-weight: 700; font-size: 14.5px; border: 0; cursor: pointer; text-decoration: none;
     transition: transform 0.2s, box-shadow 0.2s;
   }
   .btn-lime:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(0,0,0,0.22); }
@@ -412,30 +378,17 @@
     display: inline-flex; align-items: center; gap: 9px;
     height: 46px; padding: 0 20px;
     border-radius: 12px; background: rgba(255,255,255,0.06); color: #ffffff;
-    font-weight: 700; font-size: 14.5px; border: 1px solid rgba(255,255,255,0.35); cursor: pointer;
+    font-weight: 700; font-size: 14.5px; border: 1px solid rgba(255,255,255,0.35); cursor: pointer; text-decoration: none;
     transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
   }
   .btn-outline-light:hover { background: rgba(255,255,255,0.14); transform: translateY(-2px); }
   .btn-outline-light svg { width: 17px; height: 17px; }
-  .pre-count { display: block; margin-top: 12px; font-size: 12.5px; color: #bfe3cf; font-weight: 600; }
-
-  /* Pre-registration modal */
-  .pre-modal { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(10,25,18,0.55); }
-  .pre-modal[hidden] { display: none; }
-  .pre-card { position: relative; width: 100%; max-width: 430px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 20px; padding: 28px 26px; box-shadow: 0 30px 60px rgba(0,0,0,0.28); }
-  .pre-close { position: absolute; top: 14px; right: 14px; width: 32px; height: 32px; border-radius: 9px; border: 1px solid var(--line); background: var(--soft); color: var(--ink); cursor: pointer; font-size: 14px; }
-  .pre-badge { display: inline-block; font-size: 10.5px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--green); background: var(--mint); border-radius: 999px; padding: 5px 11px; margin-bottom: 12px; }
-  .pre-card h2 { font-size: 23px; font-weight: 800; letter-spacing: -0.5px; margin: 0 0 8px; }
-  .pre-card p { color: var(--muted); font-size: 14px; line-height: 1.55; margin: 0 0 16px; }
-  .pre-field { display: block; margin-bottom: 12px; }
-  .pre-field span { display: block; font-size: 12.5px; font-weight: 700; margin-bottom: 6px; }
-  .pre-field input { width: 100%; height: 46px; border-radius: 11px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); padding: 0 14px; font-size: 15px; outline: 0; box-sizing: border-box; }
-  .pre-field input:focus { border-color: var(--green); }
-  .pre-error { background: #fee2e2; color: #991b1b; font-size: 13px; font-weight: 600; padding: 9px 12px; border-radius: 10px; margin-bottom: 12px; }
-  .pre-submit, .pre-done-btn { width: 100%; justify-content: center; height: 48px; }
-  .pre-check { width: 54px; height: 54px; border-radius: 50%; background: var(--mint); color: var(--green); display: grid; place-items: center; font-size: 26px; font-weight: 800; margin: 4px 0 14px; }
-  .pre-ref { background: var(--soft); border: 1px solid var(--line); border-radius: 11px; padding: 10px 14px; font-size: 13px; color: var(--muted); margin-bottom: 16px; }
-  .pre-ref b { color: var(--ink); }
+  .arrow-link {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 14.5px; font-weight: 700; color: var(--green); margin-top: 20px; text-decoration: none;
+  }
+  .arrow-link svg { width: 15px; height: 15px; transition: transform 0.2s; }
+  .arrow-link:hover svg { transform: translate(2px, -2px); }
   .install-box {
     border: 1px solid rgba(255,255,255,0.18); border-radius: 16px;
     padding: 22px 24px; background: rgba(255,255,255,0.03);
@@ -444,7 +397,7 @@
   .install-box ol { margin: 12px 0 0 18px; color: #d7e6dd; font-size: 15px; line-height: 1.55; }
   .install-box li { margin: 7px 0; padding-left: 2px; }
 
-  /* 05 Developer + FAQ */
+  /* 04 Developer + FAQ */
   .s-devinfo { padding-top: 76px; padding-bottom: 80px; }
   .devinfo-grid { display: grid; grid-template-columns: minmax(0, 1fr) 552px; gap: 64px; align-items: start; }
   .dev-title { font-size: clamp(26px, 2.7vw, 34px); line-height: 1.12; letter-spacing: -1px; font-weight: 800; color: var(--ink); margin-top: 14px; }
@@ -480,7 +433,6 @@
     .vinyl-stage { top: 248px; }
     .vinyl-platter { width: 420px; height: 420px; }
     .vinyl-record { width: 344px; height: 344px; }
-    .preview-grid { grid-template-columns: minmax(0, 1fr) 480px; gap: 36px; }
     .download-card { grid-template-columns: minmax(0, 1fr) 400px; padding: 40px 36px; gap: 32px; }
     .devinfo-grid { grid-template-columns: minmax(0, 1fr) 460px; gap: 40px; }
   }
@@ -504,8 +456,6 @@
     .feat-cards { grid-template-columns: 1fr 1fr; }
     .feat-card:last-child { grid-column: 1 / -1; }
     .steps { grid-template-columns: 1fr; gap: 24px; }
-    .preview-grid { grid-template-columns: 1fr; gap: 36px; }
-    .preview-card { max-width: 592px; width: 100%; margin: 0 auto; }
     .download-card { grid-template-columns: 1fr; }
     .devinfo-grid { grid-template-columns: 1fr; gap: 44px; }
     .accordion.open .accordion-body { grid-template-columns: 1fr; gap: 0; }
@@ -548,11 +498,6 @@
     .s-setup { padding: 54px 0 60px; }
     .steps { margin-top: 30px; gap: 22px; }
     .step p { max-width: none; }
-    .s-preview { padding-top: 56px; padding-bottom: 60px; }
-    .preview-tabs { margin-top: 22px; }
-    .ptab { height: 42px; padding: 0 16px; }
-    .preview-card { height: 400px; }
-    .phone { width: 228px; margin-top: 34px; }
     .s-download { padding-top: 56px; }
     .download-card { padding: 30px 22px; border-radius: 20px; gap: 26px; }
     .download-lead { font-size: 14.5px; }
@@ -612,8 +557,6 @@
     .feat-card { padding: 22px 18px; }
     .download-card { padding: 26px 18px; }
     .install-box { padding: 18px 16px; }
-    .preview-card { height: 372px; border-radius: 20px; }
-    .phone { width: 206px; margin-top: 28px; }
   }
   @media (max-width: 330px) {
     header .brand-text { display: none; }
@@ -628,8 +571,6 @@
     .hero-overlay { width: 212px; left: 10px; bottom: 12px; }
     .overlay-wave { display: none; }
     .hero-card-rpm { right: 12px; bottom: 14px; }
-    .preview-card { height: 340px; }
-    .phone { width: 184px; margin-top: 22px; }
   }
   @media (prefers-reduced-motion: reduce) {
     * { animation: none !important; transition: none !important; }
@@ -673,7 +614,7 @@
     <nav class="nav-links" id="navLinks" aria-label="Main">
       <a href="#features">Features</a>
       <a href="#setup">How it works</a>
-      <a href="#preview">App preview</a>
+      <a href="#access">Server access</a>
       <a href="#developer">Developer</a>
     </nav>
     <div class="nav-right">
@@ -684,9 +625,9 @@
       <button id="menuToggle" class="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
       </button>
-      <a class="btn-download-nav" id="navDownloadBtn" href="/downloads/saavan-app.apk" download="Saavan.apk">
-        <svg aria-hidden="true"><use href="#icoDownload"/></svg>
-        Download
+      <a class="btn-download-nav" href="https://github.com/irahulsingh9/saavan-server" target="_blank" rel="noopener">
+        <svg aria-hidden="true"><use href="#icoArrowUpRight"/></svg>
+        GitHub
       </a>
     </div>
   </div>
@@ -699,19 +640,15 @@
       <div>
         <span class="hero-badge"><span class="dot"></span> <span id="heroBadgeText">Open source · Self-hosted</span></span>
         <h1 id="heroTitle">Your music.<br>Your server.<br><span class="green">Your Saavan.</span></h1>
-        <p class="hero-lead" id="heroLead">A free, self-hosted music server and Android app. Stream your own collection without ads, tracking, or third-party accounts.</p>
+        <p class="hero-lead" id="heroLead">A free, self-hosted music server. Stream your own collection without ads, tracking, or third-party accounts.</p>
         <div class="hero-actions">
-          <a class="btn btn-primary" id="heroDownloadBtn" href="/downloads/saavan-app.apk" download="Saavan.apk">
-            <svg aria-hidden="true"><use href="#icoDownload"/></svg>
-            Download for Android
+          <a class="btn btn-primary" href="https://github.com/irahulsingh9/saavan-server" target="_blank" rel="noopener">
+            <svg aria-hidden="true"><use href="#icoArrowUpRight"/></svg>
+            View on GitHub
           </a>
-          <button class="btn btn-secondary" id="heroPreBtn" type="button">
+          <a class="btn btn-secondary" href="#access">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 20h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            Pre-register
-          </button>
-          <a class="btn btn-secondary" href="/app.html">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 5.2 18.5 12 7.5 18.8z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>
-            App preview
+            Server setup
           </a>
         </div>
         <p class="hero-note">
@@ -803,7 +740,7 @@
   <!-- 01 Features -->
   <section class="s-features wrap" id="features">
     <p class="sec-tag">01 / Features</p>
-    <h2 class="sec-title">A music app you own.</h2>
+    <h2 class="sec-title">A music server you own.</h2>
     <div class="feat-cards">
       <article class="feat-card">
         <div class="ico">
@@ -821,10 +758,10 @@
       </article>
       <article class="feat-card">
         <div class="ico blue">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M11 18.5h2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8.5 7.5-4.5 4.5 4.5 4.5M15.5 7.5l4.5 4.5-4.5 4.5M13.6 5l-3.2 14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </div>
-        <h3>Listen on Android</h3>
-        <p>Stream your own library to your phone with Saavan's native Kotlin app.</p>
+        <h3>Open source on GitHub</h3>
+        <p>The full server code is on GitHub under the MIT license. Free forever.</p>
       </article>
     </div>
 
@@ -846,12 +783,11 @@
           </ul>
         </div>
         <div class="accordion-col">
-          <h4>Coming soon in the app</h4>
+          <h4>Planned for later</h4>
           <ul>
-            <li>Full player screen with play, pause, next, seek and queue</li>
-            <li>Library, search and playlists</li>
-            <li>Offline downloads on the phone</li>
-            <li>Lyrics and album art on the player screen</li>
+            <li>Web player with play, pause, next, seek and queue</li>
+            <li>Library, search and playlists in the web UI</li>
+            <li>Lyrics and album art</li>
             <li>Smart recommendations from your listening stats</li>
           </ul>
         </div>
@@ -877,77 +813,49 @@
         </article>
         <article class="step">
           <div class="step-num">03</div>
-          <h3>Open the app</h3>
+          <h3>Sign in and listen</h3>
           <p>Sign in with your phone number and a one-time code, then start listening.</p>
         </article>
       </div>
     </div>
   </section>
 
-  <!-- 03 App preview -->
-  <section class="s-preview wrap" id="preview">
-    <div class="preview-grid">
-      <div class="preview-left">
-        <p class="sec-tag">03 / App preview</p>
-        <h2 class="sec-title">Take a look inside.</h2>
-        <div class="preview-tabs" role="tablist" aria-label="App screens">
-          <button class="ptab active" type="button" data-screen="assets/app-preview.mp4" data-desc="Watch the Saavan Android app in action across login, onboarding, home, profile and settings.">App tour</button>
-          <button class="ptab" type="button" data-screen="assets/screens/library.png" data-desc="Your whole collection in one place. Browse your library, search tracks, and open any album or playlist.">Library</button>
-          <button class="ptab" type="button" data-screen="assets/screens/profile.png" data-desc="Your profile, listening stats and settings. Sign in with your phone number and one-time code.">Profile</button>
-        </div>
-        <p class="preview-desc" id="previewDesc">See the Android app's home screen and get a feel for how Saavan organizes your listening. Scroll inside the phone to see more.</p>
-        <a class="arrow-link" href="/app.html">
-          Open official app preview
-          <svg aria-hidden="true"><use href="#icoArrowUpRight"/></svg>
-        </a>
-      </div>
-      <div class="preview-card">
-        <div class="phone">
-          <img id="phoneScreenImg" src="assets/screens/home.png" alt="Saavan Android app home screen" width="390" height="1504">
-          <video id="phoneScreenVideo" src="assets/app-preview.mp4" autoplay muted loop playsinline hidden width="390"></video>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 04 Download -->
-  <section class="s-download wrap" id="download">
+  <!-- 03 Server access -->
+  <section class="s-download wrap" id="access">
     <div class="download-card">
       <div>
-        <p class="sec-tag">04 / Android APK</p>
-        <h2 class="sec-title">Get Saavan Music.</h2>
-        <p class="download-lead">Download the Android app directly from the official Saavan website.</p>
+        <p class="sec-tag">03 / Server access</p>
+        <h2 class="sec-title">Get Saavan Server.</h2>
+        <p class="download-lead">Saavan is open source. Run the server on your own computer or host and stream your own collection.</p>
         <div class="download-actions">
-          <a class="btn-lime" id="downloadBtn" href="/downloads/saavan-app.apk" download="Saavan.apk">
-            <svg aria-hidden="true"><use href="#icoDownload"/></svg>
-            Download APK
+          <a class="btn-lime" href="https://github.com/irahulsingh9/saavan-server" target="_blank" rel="noopener">
+            <svg aria-hidden="true"><use href="#icoArrowUpRight"/></svg>
+            View on GitHub
           </a>
-          <button class="btn-outline-light" id="preRegBtn" type="button">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 20h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            Pre-register
-          </button>
+          <a class="btn-outline-light" href="https://saavan-server.onrender.com/" target="_blank" rel="noopener">
+            <svg aria-hidden="true"><use href="#icoArrowUpRight"/></svg>
+            Live server
+          </a>
         </div>
-        <span id="preCount" class="pre-count" hidden></span>
-        <span id="downloadStatus" style="display:none;"></span>
       </div>
       <div class="install-box">
-        <h3>Installation</h3>
+        <h3>Quick start</h3>
         <ol>
-          <li>Download and open the APK on Android.</li>
-          <li>Allow installation from your browser if prompted.</li>
-          <li>Open Saavan and sign in with your phone number.</li>
+          <li>Clone the saavan-server repository from GitHub.</li>
+          <li>Set the required environment variables.</li>
+          <li>Run the Spring Boot server and start streaming.</li>
         </ol>
       </div>
     </div>
   </section>
 
-  <!-- 05 Developer + FAQ -->
+  <!-- 04 Developer + FAQ -->
   <section class="s-devinfo wrap" id="developer">
     <div class="devinfo-grid">
       <div>
-        <p class="sec-tag">05 / Developer</p>
+        <p class="sec-tag">04 / Developer</p>
         <h2 class="dev-title">Built by Rahul Singh.</h2>
-        <p class="dev-bio">Rahul designs and maintains the Saavan server and Android app. The project uses Java, Spring Boot, PostgreSQL, Flyway, Scala, and Kotlin.</p>
+        <p class="dev-bio">Rahul designs and maintains Saavan. The project uses Java, Spring Boot, PostgreSQL, Flyway, and Scala.</p>
         <a class="arrow-link" href="https://github.com/irahulsingh9" target="_blank" rel="noopener">
           GitHub profile
           <svg aria-hidden="true"><use href="#icoArrowUpRight"/></svg>
@@ -961,11 +869,11 @@
         </div>
         <div class="faq-item">
           <button class="faq-btn" type="button" aria-expanded="false">Does Saavan show ads or track me?<svg aria-hidden="true"><use href="#icoPlus"/></svg></button>
-          <div class="faq-answer">No. There are no ads, no analytics, and no third-party accounts. The app talks only to your own Saavan server.</div>
+          <div class="faq-answer">No. There are no ads, no analytics, and no third-party accounts. Saavan talks only to your own server.</div>
         </div>
         <div class="faq-item">
-          <button class="faq-btn" type="button" aria-expanded="false">How do I install Saavan on Android?<svg aria-hidden="true"><use href="#icoPlus"/></svg></button>
-          <div class="faq-answer">The Android APK will be available on this website from 31 December 2026, 11:59 PM IST. After that, download it, open it on your phone, allow installation from your browser if asked, then sign in with your phone number.</div>
+          <button class="faq-btn" type="button" aria-expanded="false">How do I run Saavan?<svg aria-hidden="true"><use href="#icoPlus"/></svg></button>
+          <div class="faq-answer">Clone the saavan-server repository from GitHub, set the required environment variables, and run the Spring Boot server. The README has the full steps.</div>
         </div>
         <div class="faq-item">
           <button class="faq-btn" type="button" aria-expanded="false">Is Saavan affiliated with any commercial music service?<svg aria-hidden="true"><use href="#icoPlus"/></svg></button>
@@ -996,30 +904,6 @@
     <span class="foot-copy">&copy; 2026 Saavan Music &middot; MIT License &middot; Independent open-source project, not affiliated with any commercial music service. Stream only audio you own or have permission to distribute.</span>
   </div>
 </footer>
-
-<!-- Pre-registration modal -->
-<div class="pre-modal" id="preModal" hidden>
-  <div class="pre-card" role="dialog" aria-modal="true" aria-labelledby="preTitle">
-    <button class="pre-close" id="preClose" type="button" aria-label="Close">&#10005;</button>
-    <div id="preFormView">
-      <span class="pre-badge">Early access</span>
-      <h2 id="preTitle">Pre-register for Saavan</h2>
-      <p>Pre-register now and get early access to the Saavan Android app as soon as it opens.</p>
-      <label class="pre-field"><span>Your name</span><input id="preName" type="text" maxlength="80" autocomplete="name" placeholder="Rahul Singh"></label>
-      <label class="pre-field"><span>Mobile number</span><input id="prePhone" type="tel" inputmode="numeric" maxlength="15" autocomplete="tel" placeholder="10-digit mobile number"></label>
-      <label class="pre-field"><span>Email (optional)</span><input id="preEmail" type="email" maxlength="200" autocomplete="email" placeholder="you@example.com"></label>
-      <div class="pre-error" id="preError" hidden></div>
-      <button class="btn btn-primary pre-submit" id="preSubmit" type="button">Pre-register now</button>
-    </div>
-    <div id="preDoneView" hidden>
-      <div class="pre-check">&#10003;</div>
-      <h2>Thank you, <span id="preDoneName">friend</span>!</h2>
-      <p id="preDoneMsg">You are pre-registered for early access. We will contact you at <b id="preDonePhone"></b> when Saavan opens.</p>
-      <div class="pre-ref">Pre-registration ID: <b id="preDoneId">-</b></div>
-      <button class="btn btn-primary pre-done-btn" id="preDoneClose" type="button">Done</button>
-    </div>
-  </div>
-</div>
 
 <script>
   (function () {
@@ -1098,103 +982,6 @@
     return run();
   }
   (function () {
-    var ids = ['heroDownloadBtn','downloadBtn','navDownloadBtn'];
-    var st = document.getElementById('downloadStatus');
-    var lock = null; // { available, unlockAtMs, unlockLabel }
-    var tick = null;
-    function leftText(ms) {
-      var total = Math.max(0, Math.floor(ms / 1000));
-      var d = Math.floor(total / 86400), h = Math.floor((total % 86400) / 3600), m = Math.floor((total % 3600) / 60), s = total % 60;
-      if (d > 0) return d + 'd ' + h + 'h ' + m + 'm';
-      if (h > 0) return h + 'h ' + m + 'm ' + s + 's';
-      return m + 'm ' + s + 's';
-    }
-    function showStatus(text, color) {
-      if (!st) return;
-      st.style.display = 'block';
-      st.style.marginTop = '10px';
-      st.style.fontSize = '13px';
-      st.style.fontWeight = '600';
-      st.style.color = color || '#d5f5a4';
-      st.textContent = text;
-    }
-    function render() {
-      if (!lock || !st) return;
-      if (lock.available) {
-        st.style.display = 'none';
-        if (tick) { clearInterval(tick); tick = null; }
-        return;
-      }
-      var left = lock.unlockAtMs - Date.now();
-      if (left <= 0) {
-        lock.available = true;
-        render();
-        return;
-      }
-      showStatus('Download opens on ' + lock.unlockLabel + ' \u00b7 ' + leftText(left) + ' left');
-    }
-    function apply(d) {
-      var at = d && d.unlockAt ? Date.parse(d.unlockAt) : NaN;
-      lock = {
-        available: !!(d && d.available) || (isFinite(at) && at <= Date.now()),
-        unlockAtMs: isFinite(at) ? at : 0,
-        unlockLabel: (d && d.unlockLabel) || '31 Dec 2026, 11:59 PM IST'
-      };
-      render();
-      if (!lock.available && !tick) tick = setInterval(render, 1000);
-    }
-    function fetchStatus() {
-      return saavanFetch('/api/download/status', { cache: 'no-store' }, {
-        retries: 3,
-        onRetry: function (n) {
-          showStatus('Server is waking up (free hosting can take ~30 seconds). Retrying ' + n + '/3...', '#d5f5a4');
-        }
-      })
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (d) { if (d) apply(d); })
-        .catch(function () {
-          showStatus('Server is starting up. Please refresh in a moment.', '#f6c9a8');
-        });
-    }
-    function startDownload() {
-      var a = document.createElement('a');
-      a.href = '/downloads/saavan-app.apk';
-      a.download = 'Saavan.apk';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      showStatus('Download started. If it did not start, open /downloads/saavan-app.apk on the server.', '#bfe3cf');
-    }
-    function handleClick(e) {
-      e.preventDefault();
-      var button = this;
-      var go = function () {
-        var left = lock ? lock.unlockAtMs - Date.now() : -1;
-        if (lock && (lock.available || left <= 0)) {
-          startDownload();
-          return;
-        }
-        if (lock) render();
-        else showStatus('Checking availability...', '#d5f5a4');
-        if (button && button.id !== 'downloadBtn') {
-          var sec = document.getElementById('download');
-          if (sec && sec.scrollIntoView) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      };
-      if (lock) {
-        go();
-        fetchStatus();
-      } else {
-        fetchStatus().then(go);
-      }
-    }
-    ids.forEach(function (id) {
-      var el = document.getElementById(id);
-      if (el) el.addEventListener('click', handleClick);
-    });
-    fetchStatus();
-  })();
-  (function () {
     var acc = document.getElementById('roadmapAccordion');
     var accBtn = document.getElementById('roadmapBtn');
     if (acc && accBtn) accBtn.addEventListener('click', function () {
@@ -1215,145 +1002,7 @@
         });
       });
     });
-    var tabs = document.querySelectorAll('.ptab');
-    var img = document.getElementById('phoneScreenImg');
-    var video = document.getElementById('phoneScreenVideo');
-    var desc = document.getElementById('previewDesc');
-    function showPreview(src){
-      if(!src) return;
-      if(String(src).toLowerCase().endsWith('.mp4')){
-        if(img) img.hidden = true;
-        if(video){ video.hidden = false; if(video.getAttribute('src') !== src){ video.src = src; } video.play().catch(function(){}); }
-      } else {
-        if(video){ video.pause(); video.hidden = true; }
-        if(img){ img.hidden = false; img.src = src; }
-      }
-    }
-    tabs.forEach(function (tab) {
-      tab.addEventListener('click', function () {
-        tabs.forEach(function (t) { t.classList.remove('active'); });
-        tab.classList.add('active');
-        showPreview(tab.getAttribute('data-screen'));
-        if (desc) desc.textContent = tab.getAttribute('data-desc');
-      });
-    });
-    var activeTab = document.querySelector('.ptab.active') || tabs[0];
-    if(activeTab) showPreview(activeTab.getAttribute('data-screen'));
   })();
-</script>
-<script>
-(function () {
-  var modal = document.getElementById('preModal');
-  if (!modal) return;
-  var formView = document.getElementById('preFormView');
-  var doneView = document.getElementById('preDoneView');
-  var nameEl = document.getElementById('preName');
-  var phoneEl = document.getElementById('prePhone');
-  var emailEl = document.getElementById('preEmail');
-  var errEl = document.getElementById('preError');
-  var submitBtn = document.getElementById('preSubmit');
-  var doneName = document.getElementById('preDoneName');
-  var donePhone = document.getElementById('preDonePhone');
-  var doneId = document.getElementById('preDoneId');
-  var doneMsg = document.getElementById('preDoneMsg');
-  var STORE = 'saavan_preregistered';
-  function saved() {
-    try { return JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { return null; }
-  }
-  function showError(msg) {
-    if (!msg) { errEl.hidden = true; errEl.textContent = ''; return; }
-    errEl.textContent = msg; errEl.hidden = false;
-  }
-  function showDone(data) {
-    doneName.textContent = data.name || 'friend';
-    doneId.textContent = '#' + (data.id || '-');
-    if (data.phone) {
-      donePhone.textContent = data.phone;
-      doneMsg.innerHTML = 'You are ' + (data.already ? 'already ' : '') + 'pre-registered for early access. We will contact you at <b id="preDonePhone"></b> when Saavan opens.';
-      document.getElementById('preDonePhone').textContent = data.phone;
-    }
-    formView.hidden = true;
-    doneView.hidden = false;
-  }
-  function openModal() {
-    showError('');
-    var s = saved();
-    if (s && s.id) {
-      showDone(s);
-    } else {
-      formView.hidden = false;
-      doneView.hidden = true;
-      if (s && s.name) nameEl.value = s.name;
-    }
-    modal.hidden = false;
-    document.body.style.overflow = 'hidden';
-    if (!formView.hidden) setTimeout(function () { nameEl.focus(); }, 30);
-  }
-  function closeModal() {
-    modal.hidden = true;
-    document.body.style.overflow = '';
-  }
-  ['heroPreBtn', 'preRegBtn'].forEach(function (id) {
-    var b = document.getElementById(id);
-    if (b) b.addEventListener('click', openModal);
-  });
-  document.getElementById('preClose').addEventListener('click', closeModal);
-  document.getElementById('preDoneClose').addEventListener('click', closeModal);
-  modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !modal.hidden) closeModal(); });
-
-  submitBtn.addEventListener('click', function () {
-    showError('');
-    var name = nameEl.value.trim();
-    var phone = phoneEl.value.replace(/[^0-9]/g, '');
-    var email = emailEl.value.trim();
-    if (name.length < 2) { showError('Please enter your name.'); nameEl.focus(); return; }
-    if (phone.length === 12 && phone.indexOf('91') === 0) phone = phone.slice(2);
-    else if (phone.length === 11 && phone.charAt(0) === '0') phone = phone.slice(1);
-    if (phone.length !== 10) { showError('Please enter a valid 10-digit mobile number.'); phoneEl.focus(); return; }
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showError('Please enter a valid email or leave it empty.'); emailEl.focus(); return; }
-    submitBtn.disabled = true;
-    submitBtn.textContent = 'Registering...';
-    saavanFetch('/api/preregister', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: name, phone: phone, email: email })
-    }, { retries: 0, timeoutMs: 15000 })
-      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
-      .then(function (res) {
-        submitBtn.disabled = false;
-        submitBtn.textContent = 'Pre-register now';
-        if (!res.ok) {
-          showError((res.data && res.data.error) || 'Could not register right now. Please try again.');
-          return;
-        }
-        var rec = { id: res.data.id, name: name, phone: '+91' + phone, already: !!res.data.alreadyRegistered };
-        try { localStorage.setItem(STORE, JSON.stringify(rec)); } catch (e) {}
-        showDone(rec);
-        fetchPreCount();
-      })
-      .catch(function () {
-        submitBtn.disabled = false;
-        submitBtn.textContent = 'Pre-register now';
-        showError('Server is starting up or unreachable right now (free hosting can take ~30 seconds). Please try again shortly.');
-      });
-  });
-
-  function fetchPreCount() {
-    var el = document.getElementById('preCount');
-    if (!el) return;
-    saavanFetch('/api/preregister/status', { cache: 'no-store' }, { retries: 2 })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (d) {
-        if (d && d.count > 0) {
-          el.textContent = d.count + (d.count === 1 ? ' person' : ' people') + ' already pre-registered';
-          el.hidden = false;
-        }
-      })
-      .catch(function () {});
-  }
-  fetchPreCount();
-})();
 </script>
 <!-- Virtual Assistant Widget -->
 <div id="chatFab" style="position:fixed;bottom:24px;right:24px;width:54px;height:54px;border-radius:50%;background:#1f4d3d;border:1px solid rgba(255,255,255,0.18);display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 24px rgba(20,45,35,0.35);z-index:100;font-size:22px;color:#fff;">&#128172;</div>
@@ -1425,7 +1074,7 @@
       })
       .catch(function(){
         if(typing && typing.parentNode) typing.parentNode.removeChild(typing);
-        addMsg('Server is waking up or temporarily unreachable (free hosting can take ~30 seconds). Please try again in a moment. For quick help: login OTP, music playback, playlists, downloads, settings, admin dashboard.',true);
+        addMsg('Server is waking up or temporarily unreachable (free hosting can take ~30 seconds). Please try again in a moment. For quick help: login OTP, music playback, playlists, settings, admin dashboard.',true);
       });
   }
   send.onclick=sendMsg;
@@ -1459,7 +1108,7 @@
     }
     if(sections.roadmap){
       var cols = document.querySelectorAll('#roadmapBody .accordion-col ul');
-      var lists = [sections.roadmap.server, sections.roadmap.app];
+      var lists = [sections.roadmap.server, sections.roadmap.planned];
       cols.forEach(function(ul,ci){
         var items = lists[ci]; if(!Array.isArray(items)) return;
         while(ul.firstChild) ul.removeChild(ul.firstChild);
@@ -1471,43 +1120,6 @@
         var s = sections.setup[i]; if(!s) return;
         text(el.querySelector('h3'), s.title); text(el.querySelector('p'), s.text);
       });
-    }
-    if(Array.isArray(sections.preview)){
-      var tabs = document.querySelectorAll('.preview-tabs .ptab');
-      tabs.forEach(function(tab,i){
-        var p = sections.preview[i]; if(!p) return;
-        text(tab, p.label);
-        if(p.screen) tab.setAttribute('data-screen', p.screen);
-        if(p.desc) tab.setAttribute('data-desc', p.desc);
-      });
-      var active = document.querySelector('.preview-tabs .ptab.active') || tabs[0];
-      var desc = document.getElementById('previewDesc');
-      if(desc && active) text(desc, active.getAttribute('data-desc'));
-      var img = document.getElementById('phoneScreenImg');
-      var video = document.getElementById('phoneScreenVideo');
-      function showPreview(src){
-        if(!src) return;
-        if(String(src).toLowerCase().endsWith('.mp4')){
-          if(img) img.hidden = true;
-          if(video){ video.hidden = false; if(video.getAttribute('src') !== src){ video.src = src; } video.play().catch(function(){}); }
-        } else {
-          if(video){ video.pause(); video.hidden = true; }
-          if(img){ img.hidden = false; img.src = src; }
-        }
-      }
-      if(active && active.getAttribute('data-screen')) showPreview(active.getAttribute('data-screen'));
-    }
-    if(sections.download){
-      var dc = document.querySelector('.s-download .download-card');
-      if(dc){
-        text(dc.querySelector('.sec-title'), sections.download.title);
-        text(dc.querySelector('.download-lead'), sections.download.lead);
-        var ol = dc.querySelector('.install-box ol');
-        if(ol && Array.isArray(sections.download.steps)){
-          while(ol.firstChild) ol.removeChild(ol.firstChild);
-          sections.download.steps.forEach(function(s){ var li=document.createElement('li'); li.textContent=String(s); ol.appendChild(li); });
-        }
-      }
     }
     if(sections.devinfo){
       text(document.querySelector('.dev-title'), sections.devinfo.title);

@@ -11,7 +11,7 @@ import java.util.Map;
 public class SaavanChatService {
 
     public static final String SYSTEM_PROMPT = "You are Saavan AI, the assistant of the Saavan Music platform.\n\n" +
-        "Saavan is a free, open-source, self-hosted music server and Android app, built by Rahul Singh. " +
+        "Saavan is a free, open-source, self-hosted music server, built by Rahul Singh. " +
         "Users run it on their own server and stream their own music collection. It has no ads, no tracking and no third-party accounts.\n\n" +
         "Platform name rule: the platform name is only 'Saavan'. In every reply, write only 'Saavan'. " +
         "Never write JioSaavan, JioSaavn, Jio Saavan, Spotify, YouTube Music, Apple Music, Amazon Music, Wynk or any other music app name, even as a comparison or in a negative sentence. " +

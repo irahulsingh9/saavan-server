@@ -14,7 +14,7 @@ Master matrix for the 17-section security plan. Status meanings:
 | 4 | Java backend security | Done in code | Spring Security + RS256 JWT, key rotation, refresh rotation, input checks, rate limits, audit logs, Flyway, size limits, dependency-check profile. See "Backend notes" |
 | 5 | Self-hosted OTP security | Done in code | `OtpService`, `AuthController`, `ConsoleSmsSender`; tests in `server-spring/src/test` |
 | 6 | PostgreSQL security | Script ready + partial | `scripts/db/roles.sql` (tested locally), `pg_hba.conf.example`, `postgresql.conf.example` |
-| 7 | Android application security | Done in code | `saavan-android` (secure storage, no cleartext in release, R8, signing config) |
+| 7 | Android application security | Not applicable | Android app is removed; no client app in this project |
 | 8 | Music storage and streaming | Done in code | JWT-protected track list, HMAC signed 5-minute stream URLs, 403 on unsigned/tampered; `POST /music/plays` records plays for analytics |
 | 9 | WAF, DDoS, network attacks | Manual / external | `OPERATIONS.md`; ISP DDoS is external |
 | 10 | Security monitoring and alerting | Manual + audit log | `audit_logs` table, `OPERATIONS.md` |
@@ -54,5 +54,4 @@ Not done or partial:
 | Server / infrastructure | Server admin | Hardening script output, firewall export |
 | Backend | Backend dev | Tests in `server-spring/src/test`, this repo |
 | Database | DB admin | `scripts/db/roles.sql` run output |
-| Android | Android dev | `saavan-android` commit, release build |
 | DevSecOps / security | Security lead | `TESTING_RELEASE.md` checklist, backup test log |

@@ -14,7 +14,7 @@ public final class SaavanRuleResponder {
             return "Yeh Saavan hai — Rahul Singh dwara banaya gaya ek free, open-source, self-hosted music platform. Saavan aapke apne server par chalta hai, jisme ads, tracking aur third-party accounts nahi hain.";
 
         if (matches(msg, "what is saavan", "saavan kya hai", "saavan kya h", "about saavan", "saavan ke bare", "saavan ke baare", "saavan kya"))
-            return "Saavan Music is a free, open-source, self-hosted music server and Android app. You run it on your own server and stream your own music collection. It has no ads, no tracking and no third-party accounts.";
+            return "Saavan Music is a free, open-source, self-hosted music server. You run it on your own server and stream your own music collection. It has no ads, no tracking and no third-party accounts.";
 
         if (matches(msg, "hi", "hello", "hey", "namaste", "namaskar", "hola", "good morning", "good evening"))
             return "Hello! Welcome to Saavan Music. I'm Saavan AI. I can help you with music playback, playlists, settings, account and more. What would you like to know?";
@@ -28,11 +28,11 @@ public final class SaavanRuleResponder {
         if (matches(msg, "bye", "goodbye", "exit", "quit", "alvida"))
             return "Goodbye! Enjoy your music on Saavan. Come back anytime! 🎶";
 
-        if (matches(msg, "download app", "apk", "install app", "android app", "app download", "app kaise download"))
-            return "The Android APK is not released yet. The Download buttons on the Saavan Music website are locked until 31 December 2026, 11:59 PM IST. After that time, use the Download button on the website, open the APK on Android, and allow install if asked.";
+        if (matches(msg, "download app", "apk", "install app", "android app", "app download", "saavan app", "app kaise download"))
+            return "There is no Saavan Android app right now. Saavan is a self-hosted music server. The server code is on GitHub at github.com/irahulsingh9/saavan-server.";
 
-        if (matches(msg, "preregister", "pre register", "pre-register", "early access"))
-            return "You can pre-register on the Saavan website with the Pre-register button. Enter your name and 10-digit mobile number. You will get a pre-registration number and we will contact you when Saavan opens.";
+        if (matches(msg, "preregister", "pre register", "pre-register"))
+            return "Saavan does not have an Android app right now, so app pre-registration is closed.";
 
         if (matches(msg, "delete playlist", "remove playlist", "playlist delete", "playlist hatana"))
             return "Go to Library → tap the playlist → tap the menu (⋮) → Delete Playlist. This removes the playlist but not the tracks.";
@@ -126,10 +126,10 @@ public final class SaavanRuleResponder {
             return "Saavan uses JWT authentication, HTTPS, and server-side data storage. Your music files are served with signed URLs. No data leaves your server.";
 
         if (matches(msg, "open source", "github", "license", "code"))
-            return "Saavan is open source under MIT license. Code is on GitHub: github.com/irahulsingh9/saavan-server and github.com/irahulsingh9/saavan-android.";
+            return "Saavan is open source under MIT license. The server code is on GitHub: github.com/irahulsingh9/saavan-server.";
 
         if (matches(msg, "developer", "creator", "who made", "rahul", "kisne banaya"))
-            return "Saavan is built by Rahul Singh. It's a self-hosted music platform with a Spring Boot server, Kotlin Android app, and web dashboard. MIT licensed.";
+            return "Saavan is built by Rahul Singh. It's a self-hosted music platform with a Spring Boot server and web dashboard. MIT licensed.";
 
         if (matches(msg, "not working", "error", "problem", "issue", "bug", "kaam nahi", "dikkat", "samajh nahi"))
             return "Sorry to hear that! Try: 1) Check your internet connection, 2) Restart the app, 3) Clear app data, 4) Re-login. If the issue persists, check the server status at /health.";

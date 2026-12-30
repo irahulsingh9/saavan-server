@@ -40,3 +40,12 @@ saavan:
     hmac-key: ${SAAVAN_OTP_HMAC_KEY}
   admin:
     key: ${SAAVAN_ADMIN_KEY:}
+  catalog:
+    # Optional licensed/self-hosted JioSaavn gateway for direct audio streams (e.g. a Saavn API gateway).
+    # Leave empty to serve full JioSaavn catalog metadata only (items then carry webUrl).
+    saavn-base: ${SAAVAN_SAAVN_API_BASE:}
+    # Optional: YouTube Data API v3 key (metadata only; playback uses embedded player).
+    youtube-key: ${SAAVAN_YOUTUBE_API_KEY:}
+    # Optional: Spotify Web API app credentials (metadata + 30s preview_url only).
+    spotify-client-id: ${SAAVAN_SPOTIFY_CLIENT_ID:}
+    spotify-client-secret: ${SAAVAN_SPOTIFY_CLIENT_SECRET:}

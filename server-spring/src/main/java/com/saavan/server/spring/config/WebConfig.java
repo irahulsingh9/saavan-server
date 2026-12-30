@@ -11,9 +11,9 @@ import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * Zero-cost cache policy:
- * - Static assets (logos, preview images) can be cached by the browser and Cloudflare edge.
- * - Dynamic API, auth, download-gate and stream-listing responses are never cached so
- *   cold-start status, OTP limits and APK unlock state are always fresh.
+ * - Static assets (logos and icons) can be cached by the browser and Cloudflare edge.
+ * - Dynamic API, auth and stream-listing responses are never cached so
+ *   cold-start status and OTP limits are always fresh.
  * - Audio bytes (/music/stream) are edge-cacheable by their short-lived signed URL
  *   (see MusicController), avoiding repeated JVM reads on seeks/replays.
  */
@@ -36,7 +36,7 @@ public class WebConfig implements WebMvcConfigurer {
                 String path = request.getRequestURI();
                 if (path.equals("/") || path.equals("/index.html")
                         || path.startsWith("/api/") || path.startsWith("/auth/")
-                        || path.startsWith("/downloads/") || path.startsWith("/music/tracks")
+                        || path.startsWith("/music/tracks")
                         || path.equals("/health") || path.equals("/ready")) {
                     response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
                 }

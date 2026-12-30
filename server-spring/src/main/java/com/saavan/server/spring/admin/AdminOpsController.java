@@ -15,7 +15,7 @@ import java.util.Set;
 public class AdminOpsController {
 
     private static final Set<String> SITE_KEYS = Set.of(
-        "hero", "callouts", "features", "roadmap", "setup", "preview", "download", "devinfo", "faq");
+        "hero", "callouts", "features", "roadmap", "setup", "devinfo", "faq");
 
     private final AdminService admin;
     private final JdbcTemplate jdbc;

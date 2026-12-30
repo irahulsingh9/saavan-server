@@ -357,9 +357,9 @@
   'use strict';
   const $ = (id) => document.getElementById(id);
   const KEY_STORE = 'saavan_admin_key';
-  const ADMIN_USER = 'irahulsingh9';
-  const ADMIN_PASS = 'Rahul@9897';
-  const ADMIN_KEY = '769e8c7be222ea6ea35f89f48b8c9b2d0989aae78cf1a9ef690c596660048f4f';
+  // No credentials are stored in this file. The admin key is entered at login
+  // and kept in sessionStorage/localStorage only after the server accepts it.
+  const ADMIN_USER = 'admin';
 
   const ICONS = {
     chart:'<path d="M3 3v18h18"/><path d="M7 15l4-4 4 3 5-6"/>',
@@ -390,6 +390,7 @@
   const NAV = [
     {id:'analytics', label:'Platform Overview', short:'Analytics', icon:'chart', tab:true},
     {id:'catalog',   label:'Catalog & Releases', short:'Catalog', icon:'stack', tab:true},
+    {id:'musicapi',  label:'Music API & Podcasts', short:'Music API', icon:'play'},
     {id:'artists',   label:'Artists & Editorial', icon:'mic'},
     {id:'pro',       label:'Pro Subscriptions', short:'Pro', icon:'pro', tab:true},
     {id:'users',     label:'Users & Activity', short:'Users', icon:'users', tab:true},
@@ -402,7 +403,7 @@
   ];
 
   const SEARCH_PLACEHOLDER = {
-    analytics:'Search tracks...', catalog:'Search catalog...', artists:'Search artists...',
+    analytics:'Search tracks...', catalog:'Search catalog...', musicapi:'Search podcasts, featured, support...', artists:'Search artists...',
     users:'Search users...', ads:'Search campaigns...', moderation:'Search tickets...',
     regions:'Search regions...', royalties:'Search labels...', prereg:'Search pre-registered users...',
     website:'Filter content...'
@@ -411,7 +412,8 @@
   const state = {
     view:'analytics', range:'30d', usersRange:'30d', search:'', catalogTab:'all', modFilter:'All',
     overview:null, users:[], catalog:null, artists:null, ads:null, moderation:null,
-    regions:null, royalties:null, prereg:null, site:null, pro:null, settings:{}, activity:[]
+    regions:null, royalties:null, prereg:null, site:null, pro:null, settings:{}, activity:[],
+    musicapi:null
   };
 
   /* ---------- storage / api ---------- */
@@ -952,7 +954,7 @@
     const t = d.totals || {};
     const rows = (d.registrations||[]).filter(r => matches(state.search, [r.name, r.phone, r.email]));
     let html = pageHead('Pre-registrations for early access',
-      'Users who pre-registered from the website to get early access to the Saavan Android app');
+      'Users who pre-registered on the website for early access updates');
     html += '<div class="kpi-grid">';
     html += kpiCard({label:'Total pre-registered', value:fmt(t.total||0), note:'All time', icon:'inbox', tone:'green'});
     html += kpiCard({label:'Today', value:fmt(t.today||0), note:'Registered today', icon:'bell', tone:'green'});
@@ -978,10 +980,9 @@
     const stats = site.stats || {};
     const hero = s.hero || {};
     const roadmap = s.roadmap || {};
-    const download = s.download || {};
     const devinfo = s.devinfo || {};
     const arr = v => Array.isArray(v) ? v : [];
-    const features = arr(s.features), callouts = arr(s.callouts), setup = arr(s.setup), preview = arr(s.preview), faq = arr(s.faq);
+    const features = arr(s.features), callouts = arr(s.callouts), setup = arr(s.setup), faq = arr(s.faq);
     const field = (id, label, val, multi) => '<label class="m-field"><span>' + label + '</span>' +
       (multi ? '<textarea id="' + id + '" rows="3">' + esc(val) + '</textarea>' : '<input id="' + id + '" type="text" value="' + esc(val) + '">') + '</label>';
     const pair = (aId, aLabel, aVal, bId, bLabel, bVal) =>
@@ -1011,20 +1012,17 @@
     }
     html += '</div>';
 
-    html += '<div class="card" style="margin-bottom:16px"><div class="card-head"><div><h2>Roadmap, setup steps &amp; app preview</h2><p class="card-sub">One item per line for lists</p></div></div>' +
+    html += '<div class="card" style="margin-bottom:16px"><div class="card-head"><div><h2>Roadmap &amp; setup steps</h2><p class="card-sub">One item per line for lists</p></div></div>' +
       field('wsRoadServer','Working now on the server (one per line)', arr(roadmap.server).join('\n'), true) +
-      field('wsRoadApp','Coming soon in the app (one per line)', arr(roadmap.app).join('\n'), true);
+      field('wsRoadPlanned','Planned for later (one per line)', arr(roadmap.planned).join('\n'), true);
     for(let i = 0; i < 3; i++){
-      const st = setup[i] || {}, pv = preview[i] || {};
+      const st = setup[i] || {};
       html += pair('stTitle'+i, 'Step ' + (i+1) + ' title', st.title || '', 'stText'+i, 'Step ' + (i+1) + ' text', st.text || '');
-      html += pair('pvLabel'+i, 'Preview tab ' + (i+1) + ' label', pv.label || '', 'pvDesc'+i, 'Preview tab ' + (i+1) + ' description', pv.desc || '');
     }
     html += '</div>';
 
-    html += '<div class="card" style="margin-bottom:16px"><div class="card-head"><div><h2>Download section &amp; developer info</h2></div></div>' +
-      pair('wsDlTitle','Download title', download.title || '', 'wsDevTitle','Developer title', devinfo.title || '') +
-      field('wsDlLead','Download lead text', download.lead || '') +
-      field('wsDlSteps','Installation steps (one per line)', arr(download.steps).join('\n'), true) +
+    html += '<div class="card" style="margin-bottom:16px"><div class="card-head"><div><h2>Developer info</h2></div></div>' +
+      field('wsDevTitle','Developer title', devinfo.title || '') +
       field('wsDevBio','Developer bio', devinfo.bio || '', true) + '</div>';
 
     html += '<div class="card" style="margin-bottom:16px"><div class="card-head"><div><h2>FAQ</h2><p class="card-sub">Common questions shown on the landing page</p></div></div>';
@@ -1045,8 +1043,60 @@
     return html;
   }
 
+  function renderMusicApi(){
+    const m = state.musicapi || {};
+    const ov = m.overview || {};
+    const prov = ov.providers || {};
+    const podcasts = (m.podcasts||[]).filter(p => matches(state.search, [p.title, p.publisher, p.category]));
+    const featured = (m.featured||[]).filter(f => matches(state.search, [f.title, f.artist, f.provider, f.section]));
+    const support = (m.support||[]).filter(s => matches(state.search, [s.phone, s.topic, s.message]));
+
+    let html = pageHead('Music API &amp; Podcasts',
+      'Manage catalog providers, podcasts, featured songs and support messages',
+      '<button class="btn btn-primary" id="refreshMusicApi">' + icon('refresh') + 'Refresh</button>');
+
+    html += '<div class="kpi-grid">';
+    html += kpiCard({label:'Podcasts', value:fmt(ov.podcasts||0), note:'Stored in server catalog', icon:'mic', tone:'green'});
+    html += kpiCard({label:'Podcast episodes', value:fmt(ov.podcastEpisodes||0), note:'Server episodes', icon:'play', tone:'blue'});
+    html += kpiCard({label:'Featured songs', value:fmt(ov.featuredSongs||0), note:'Home and release rows', icon:'stack', tone:'amber'});
+    html += kpiCard({label:'Catalog plays', value:fmt(ov.catalogPlays||0), note:'Recorded from the app', icon:'trend', tone:'green'});
+    html += kpiCard({label:'Open support', value:fmt(ov.supportMessages||0), note:'Help and delete requests', icon:'inbox', tone:'amber'});
+    html += '</div>';
+
+    html += '<div class="section-title"><h2>Catalog providers</h2></div><div class="tbl-wrap" style="margin-bottom:16px"><table class="tbl"><thead><tr><th>Provider</th><th>Configured</th><th>Mode</th><th>Streaming / catalog</th></tr></thead><tbody>';
+    const provKeys = Object.keys(prov);
+    if(!provKeys.length) html += emptyRow(4, 'No provider status available.');
+    provKeys.forEach(k => {
+      const p = prov[k] || {};
+      html += '<tr><td class="cell-title">' + esc(k) + '</td><td>' + (p.configured ? 'Yes' : 'No') + '</td><td class="muted">' + esc(p.mode || '—') + '</td><td class="muted">' + esc(p.streaming || p.catalog || '—') + '</td></tr>';
+    });
+    html += '</tbody></table></div>';
+
+    html += '<div class="section-title"><h2>Podcasts</h2><span class="count">' + podcasts.length + '</span><button class="btn btn-sm btn-primary" id="addPodcastBtn">+ Add podcast</button></div><div class="tbl-wrap" style="margin-bottom:16px"><table class="tbl"><thead><tr><th>Podcast</th><th>Publisher</th><th>Category</th><th>Featured</th><th></th></tr></thead><tbody>';
+    if(!podcasts.length) html += emptyRow(5, 'No podcasts stored yet.');
+    podcasts.forEach(p => {
+      html += '<tr><td><div class="cell-title">' + esc(p.title) + '</div><div class="cell-sub">' + esc(p.feedUrl || '') + '</div></td><td>' + esc(p.publisher || '—') + '</td><td>' + esc(p.category || '—') + '</td><td>' + (p.featured ? 'Yes' : 'No') + '</td><td class="num"><button class="btn btn-sm del-podcast" data-id="' + esc(p.dbId || p.id) + '">Delete</button></td></tr>';
+    });
+    html += '</tbody></table></div>';
+
+    html += '<div class="section-title"><h2>Featured songs</h2><span class="count">' + featured.length + '</span><button class="btn btn-sm btn-primary" id="addFeaturedBtn">+ Add featured</button></div><div class="tbl-wrap" style="margin-bottom:16px"><table class="tbl"><thead><tr><th>Title</th><th>Artist</th><th>Provider</th><th>Section</th><th></th></tr></thead><tbody>';
+    if(!featured.length) html += emptyRow(5, 'No featured songs yet.');
+    featured.forEach(f => {
+      html += '<tr><td class="cell-title">' + esc(f.title) + '</td><td>' + esc(f.artist || '—') + '</td><td>' + esc(f.provider || '—') + '</td><td>' + esc(f.section || '—') + '</td><td class="num"><button class="btn btn-sm del-featured" data-id="' + esc(f.id) + '">Delete</button></td></tr>';
+    });
+    html += '</tbody></table></div>';
+
+    html += '<div class="section-title"><h2>Support messages</h2><span class="count">' + support.length + '</span></div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>Phone</th><th>Topic</th><th>Message</th><th>Status</th><th></th></tr></thead><tbody>';
+    if(!support.length) html += emptyRow(5, 'No support messages yet.');
+    support.forEach(s => {
+      html += '<tr><td>' + esc(s.phone || '—') + '</td><td>' + esc(s.topic || '—') + '</td><td>' + esc(s.message || '—') + '</td><td>' + esc(s.status || '—') + '</td><td class="num">' + (s.status === 'open' ? '<button class="btn btn-sm close-support" data-id="' + esc(s.id) + '">Close</button>' : '') + '</td></tr>';
+    });
+    html += '</tbody></table></div>';
+    return html;
+  }
+
   const RENDERERS = {
-    analytics: renderAnalytics, catalog: renderCatalog, artists: renderArtists, pro: renderPro,
+    analytics: renderAnalytics, catalog: renderCatalog, musicapi: renderMusicApi, artists: renderArtists, pro: renderPro,
     users: renderUsers, ads: renderAds, moderation: renderModeration, regions: renderRegions,
     royalties: renderRoyalties, prereg: renderPrereg, website: renderWebsite, settings: renderSettings
   };
@@ -1114,6 +1164,72 @@
     };
     const refresh = root.querySelector('#refreshCatalog');
     if(refresh) refresh.onclick = async () => { try{ await loadCatalog(); render(); toast('Catalog refreshed'); }catch(e){ toast(e.message); } };
+    const refreshMusic = root.querySelector('#refreshMusicApi');
+    if(refreshMusic) refreshMusic.onclick = async () => { try{ await loadMusicApi(); render(); toast('Music catalog refreshed'); }catch(e){ toast(e.message); } };
+    const addPodcastBtn = root.querySelector('#addPodcastBtn');
+    if(addPodcastBtn) addPodcastBtn.onclick = () => {
+      openModal('<div class="modal-head"><h3>Add podcast</h3><button class="modal-close" aria-label="Close">✕</button></div>' +
+        '<label class="m-field"><span>Title</span><input id="mpTitle" type="text" placeholder="Show name"></label>' +
+        '<label class="m-field"><span>Publisher</span><input id="mpPublisher" type="text" placeholder="Host or network"></label>' +
+        '<label class="m-field"><span>Description</span><textarea id="mpDesc" rows="2"></textarea></label>' +
+        '<label class="m-field"><span>Image URL</span><input id="mpImage" type="text" placeholder="https://..."></label>' +
+        '<label class="m-field"><span>RSS feed URL</span><input id="mpFeed" type="text" placeholder="https://..."></label>' +
+        '<label class="m-field"><span>Category</span><input id="mpCategory" type="text" placeholder="Society / Business"></label>' +
+        '<label class="m-field"><span>Featured</span><select id="mpFeatured"><option value="false">No</option><option value="true">Yes</option></select></label>' +
+        '<button class="btn btn-primary full" id="mpSave">Save Podcast</button>');
+      $('mpSave').onclick = async () => {
+        try{
+          await api('/api/admin/catalog/podcasts', {method:'POST', body:{title:$('mpTitle').value, publisher:$('mpPublisher').value, description:$('mpDesc').value, imageUrl:$('mpImage').value, feedUrl:$('mpFeed').value, category:$('mpCategory').value, featured:$('mpFeatured').value === 'true'}});
+          closeModal(); await loadMusicApi(); render(); toast('Podcast saved');
+        }catch(e){ toast(e.message); }
+      };
+    };
+    const addFeaturedBtn = root.querySelector('#addFeaturedBtn');
+    if(addFeaturedBtn) addFeaturedBtn.onclick = () => {
+      openModal('<div class="modal-head"><h3>Add featured song</h3><button class="modal-close" aria-label="Close">✕</button></div>' +
+        '<label class="m-field"><span>Provider</span><select id="mfProvider"><option value="jiosaavn">JioSaavn</option><option value="youtube">YouTube</option><option value="saavan">Saavan local</option></select></label>' +
+        '<label class="m-field"><span>Source ID</span><input id="mfSourceId" type="text" placeholder="Song or video ID"></label>' +
+        '<label class="m-field"><span>Title</span><input id="mfTitle" type="text"></label>' +
+        '<label class="m-field"><span>Artist</span><input id="mfArtist" type="text"></label>' +
+        '<label class="m-field"><span>Artwork URL</span><input id="mfArtwork" type="text" placeholder="https://..."></label>' +
+        '<label class="m-field"><span>Stream URL (optional)</span><input id="mfStream" type="text"></label>' +
+        '<label class="m-field"><span>Section</span><select id="mfSection"><option value="new_releases">new_releases</option><option value="trending">trending</option><option value="top_picks">top_picks</option></select></label>' +
+        '<label class="m-field"><span>Sort order</span><input id="mfSort" type="number" value="0"></label>' +
+        '<button class="btn btn-primary full" id="mfSave">Save Featured Song</button>');
+      $('mfSave').onclick = async () => {
+        try{
+          await api('/api/admin/catalog/featured', {method:'POST', body:{provider:$('mfProvider').value, sourceId:$('mfSourceId').value, title:$('mfTitle').value, artist:$('mfArtist').value, artworkUrl:$('mfArtwork').value, streamUrl:$('mfStream').value, section:$('mfSection').value, sortOrder:$('mfSort').value}});
+          closeModal(); await loadMusicApi(); render(); toast('Featured song saved');
+        }catch(e){ toast(e.message); }
+      };
+    };
+    root.querySelectorAll('.del-podcast').forEach(btn => {
+      btn.onclick = async () => {
+        btn.disabled = true;
+        try{
+          await api('/api/admin/catalog/podcasts/' + encodeURIComponent(btn.dataset.id), {method:'DELETE'});
+          await loadMusicApi(); render(); toast('Podcast deleted');
+        }catch(e){ toast(e.message); btn.disabled = false; }
+      };
+    });
+    root.querySelectorAll('.del-featured').forEach(btn => {
+      btn.onclick = async () => {
+        btn.disabled = true;
+        try{
+          await api('/api/admin/catalog/featured/' + encodeURIComponent(btn.dataset.id), {method:'DELETE'});
+          await loadMusicApi(); render(); toast('Featured song removed');
+        }catch(e){ toast(e.message); btn.disabled = false; }
+      };
+    });
+    root.querySelectorAll('.close-support').forEach(btn => {
+      btn.onclick = async () => {
+        btn.disabled = true;
+        try{
+          await api('/api/admin/catalog/support/' + encodeURIComponent(btn.dataset.id) + '/close', {method:'POST'});
+          await loadMusicApi(); render(); toast('Support message closed');
+        }catch(e){ toast(e.message); btn.disabled = false; }
+      };
+    });
     const save = root.querySelector('#saveSettings');
     if(save) save.onclick = saveSettings;
     const saveSiteBtn = root.querySelector('#saveSite');
@@ -1265,15 +1381,12 @@
     const root = $('viewRoot');
     const g = id => { const el = root.querySelector('#' + id); return el ? el.value : ''; };
     const lines = v => String(v || '').split('\n').map(x => x.trim()).filter(Boolean);
-    const prev = (state.site && state.site.sections && Array.isArray(state.site.sections.preview)) ? state.site.sections.preview : [];
     const payload = {
       hero: {badge:g('wsBadge'), titleHtml:g('wsTitle'), lead:g('wsLead'), note:g('wsNote')},
       callouts: [0,1,2].map(i => ({title:g('clTitle'+i), text:g('clText'+i)})),
       features: [0,1,2].map(i => ({title:g('fTitle'+i), text:g('fText'+i)})),
-      roadmap: {server: lines(g('wsRoadServer')), app: lines(g('wsRoadApp'))},
+      roadmap: {server: lines(g('wsRoadServer')), planned: lines(g('wsRoadPlanned'))},
       setup: [0,1,2].map(i => ({title:g('stTitle'+i), text:g('stText'+i)})),
-      preview: [0,1,2].map(i => ({label:g('pvLabel'+i), screen:(prev[i] && prev[i].screen) || (i === 0 ? 'assets/app-preview.mp4' : 'assets/screens/home.png'), desc:g('pvDesc'+i)})),
-      download: {title:g('wsDlTitle'), lead:g('wsDlLead'), steps: lines(g('wsDlSteps'))},
       devinfo: {title:g('wsDevTitle'), bio:g('wsDevBio')},
       faq: [0,1,2].map(i => ({q:g('wsFaqQ'+i), a:g('wsFaqA'+i)}))
     };
@@ -1337,6 +1450,15 @@
     state.activity = data.series || [];
   }
   async function loadCatalog(){ state.catalog = await api('/api/admin/catalog'); }
+  async function loadMusicApi(){
+    const r = await Promise.all([
+      api('/api/admin/catalog/overview'),
+      api('/api/admin/catalog/podcasts'),
+      api('/api/admin/catalog/featured'),
+      api('/api/admin/catalog/support')
+    ]);
+    state.musicapi = {overview:r[0] || {}, podcasts:r[1] || [], featured:r[2] || [], support:r[3] || []};
+  }
   async function loadArtists(){ state.artists = await api('/api/admin/artists'); }
   async function loadAds(){ state.ads = await api('/api/admin/ads'); }
   async function loadModeration(){ state.moderation = await api('/api/admin/moderation'); }
@@ -1374,6 +1496,7 @@
       state.prereg = results[10];
       state.site = results[11];
       state.pro = results[12];
+      try{ await loadMusicApi(); }catch(e){}
       $('liveText').textContent = 'LIVE';
       render();
     }catch(e){
@@ -1431,15 +1554,14 @@
 
   async function doLogin(){
     showLoginError('');
-    const u = $('userInput').value.trim();
-    const p = $('passInput').value;
-    if(u !== ADMIN_USER || p !== ADMIN_PASS){ showLoginError('Invalid username or password.'); return; }
+    const p = $('passInput').value.trim();
+    if(!p){ showLoginError('Enter the admin key.'); return; }
     const btn = $('loginBtn');
     btn.disabled = true;
     try{
       let r = null;
-      try{
-        const res = await fetch('/api/admin/status', {headers:{'X-Admin-Key':ADMIN_KEY}});
+      try {
+        const res = await fetch('/api/admin/status', {headers:{'X-Admin-Key':p}});
         r = await res.json();
       }catch(e){ r = null; }
       if(!r){ showLoginError('Server is not reachable right now.'); return; }
@@ -1447,7 +1569,7 @@
         showLoginError(r.configured === false ? 'Admin key is not configured on the server (SAAVAN_ADMIN_KEY).' : 'Server rejected the admin key.');
         return;
       }
-      setKey(ADMIN_KEY, $('keepSession').checked);
+      setKey(p, $('keepSession').checked);
       setApiStatus(true, 'API ONLINE');
       $('passInput').value = '';
       showApp();

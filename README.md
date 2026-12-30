@@ -44,7 +44,6 @@ Set these in Render/host env (not in git):
 Optional:
 - `SAAVAN_MEDIA_DIR` (default `media` / Render `/tmp/saavan-media`)
 - `SAAVAN_SMS_SHOW_OTP=false` (keep false in prod)
-- `SAAVAN_APK_UNLOCK_AT` (download gate, ISO datetime)
 
 ### AI assistant (free tier)
 Assistant endpoint: `POST /api/assistant/chat`.
@@ -58,7 +57,6 @@ Use a free provider key in env only (no paid credits required):
 - `POST /auth/token/refresh` / `POST /auth/logout`
 - `GET /music/tracks`, `GET /music/tracks/{id}/stream-url`
 - `GET /music/stream/{id}?expires=...&sig=...` (signed, supports HTTP Range `206`)
-- `GET /api/download/status`, `GET /downloads/saavan-app.apk` (server-side time gate)
 - `GET /admin/` (admin dashboard; requires `SAAVAN_ADMIN_KEY`)
 
 ## Security notes
@@ -77,9 +75,8 @@ The live service (`srv-dcnlptm8bjmc73fso4o0`) currently uses a **Deploy Hook** r
 - Details: `server-spring/ADMIN_DASHBOARD.md`.
 
 ## Zero-cost fixes & verification
-- Full implementation notes (cold-start retries, API/audio separation, OTP hardening, website fallback/legal, Android playback cache, distribution): `docs/ZERO_COST_FIXES.md`.
+- Full implementation notes (cold-start retries, API/audio separation, OTP hardening, website fallback/legal): `docs/ZERO_COST_FIXES.md`.
 - Reproducible checks (run against the local server described in the doc):
   - `powershell -ExecutionPolicy Bypass -File scripts/verify-otp-hardening.ps1 [-Otp 123456]`
   - `powershell -ExecutionPolicy Bypass -File scripts/verify-stream-and-cache.ps1`
-  - `powershell -ExecutionPolicy Bypass -File scripts/verify-no-secrets.ps1 [-ApkPath path\to\app.apk]`
-- Build Android release: JDK 17, `.\gradlew.bat assembleRelease` in `../saavan-android`; sign with the gitignored `keystore.properties`; `apksigner verify --print-certs` before publishing the website APK.
+  - `powershell -ExecutionPolicy Bypass -File scripts/verify-no-secrets.ps1`

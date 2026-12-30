@@ -17,6 +17,8 @@ import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
+import org.springframework.security.web.header.writers.StaticHeadersWriter;
 
 import java.util.List;
 
@@ -39,7 +41,7 @@ public class SecurityConfig {
             .logout(l -> l.disable())
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a -> a
-                .requestMatchers("/", "/index.html", "/app.html", "/logo.png", "/assets/**", "/downloads/**", "/robots.txt", "/sitemap.xml", "/site.webmanifest", "/admin", "/admin/", "/admin/**", "/api/admin/**", "/api/assistant/**", "/api/ai/chat", "/api/download/**", "/api/preregister/**", "/api/site/**", "/auth/**", "/health", "/ready", "/music/stream/**").permitAll()
+                .requestMatchers("/", "/index.html", "/logo.png", "/assets/**", "/robots.txt", "/sitemap.xml", "/site.webmanifest", "/admin", "/admin/", "/admin/**", "/api/admin/**", "/api/assistant/**", "/api/ai/chat", "/api/site/**", "/api/catalog/**", "/auth/**", "/health", "/ready", "/music/stream/**").permitAll()
                 .anyRequest().authenticated())
             .oauth2ResourceServer(o -> o
                 .jwt(j -> j.decoder(jwtDecoder))
@@ -51,11 +53,17 @@ public class SecurityConfig {
                     response.setContentType("application/json");
                     response.getWriter().write("{\"error\":\"access denied\"}");
                 }))
-            .headers(h -> h
-                .frameOptions(f -> f.deny())
-                .httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true).maxAgeInSeconds(31536000))
-                .contentSecurityPolicy(c -> c.policyDirectives(
-                    "default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; script-src 'unsafe-inline'; img-src 'self' data:; media-src 'self'; font-src https://fonts.gstatic.com; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")));
+            .headers(h -> {
+                h.frameOptions(f -> f.deny());
+                h.contentTypeOptions(c -> {});
+                h.referrerPolicy(r -> r.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN));
+                h.addHeaderWriter(new StaticHeadersWriter("Cross-Origin-Opener-Policy", "same-origin"));
+                h.addHeaderWriter(new StaticHeadersWriter("Cross-Origin-Resource-Policy", "same-origin"));
+                h.httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true).preload(true).maxAgeInSeconds(31536000));
+                h.contentSecurityPolicy(c -> c.policyDirectives(
+                    "default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; script-src 'unsafe-inline'; img-src 'self' data:; media-src 'self'; font-src https://fonts.gstatic.com; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"));
+                h.permissionsPolicy(p -> p.policy("camera=(), microphone=(), geolocation=(), payment=(), usb=()"));
+            });
         return http.build();
     }
 

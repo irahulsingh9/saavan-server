@@ -132,6 +132,10 @@ public class AuthController {
         jdbc.update("DELETE FROM app_events WHERE phone = ?", phone);
         jdbc.update("DELETE FROM downloads WHERE phone = ?", phone);
         jdbc.update("DELETE FROM playlists WHERE phone = ?", phone);
+        jdbc.update("DELETE FROM user_profiles WHERE phone = ?", phone);
+        jdbc.update("DELETE FROM user_preferences WHERE phone = ?", phone);
+        jdbc.update("DELETE FROM support_messages WHERE phone = ?", phone);
+        jdbc.update("DELETE FROM catalog_plays WHERE phone = ?", phone);
         jdbc.update("DELETE FROM users WHERE phone = ?", phone);
         tokenService.revokeAllForPhone(phone);
         return Map.of("deleted", true);

@@ -52,8 +52,6 @@ services:
         value: "gemini-3.5-flash-lite"
       - key: GEMINI_API_KEY
         sync: false
-      - key: SAAVAN_APK_UNLOCK_AT
-        value: "2026-12-31T23:59:00+05:30"
 
 databases:
   - name: saavan-db

@@ -42,5 +42,3 @@ SAAVAN_TRUST_PROXY=true   # only behind deploy/nginx/saavan.conf
 ```
 
 The base `application.yml` has no default secrets: the backend refuses to start until these env vars are set. For local work only, run with `SPRING_PROFILES_ACTIVE=dev` (uses `application-dev.yml` with local defaults). Local role passwords are in the gitignored `.env.local`.
-
-Android client security is in the `saavan-android` repo (`SecureTokenStore`, network security config, release R8/signing settings).
