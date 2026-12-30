@@ -160,7 +160,7 @@ public class MusicController {
                     return ResponseEntity.status(HttpStatus.PARTIAL_CONTENT)
                         .contentType(mediaType)
                         .header(HttpHeaders.ACCEPT_RANGES, "bytes")
-                        .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                        .header(HttpHeaders.CACHE_CONTROL, "public, max-age=3600, must-revalidate")
                         .header(HttpHeaders.CONTENT_RANGE, "bytes " + start + "-" + end + "/" + length)
                         .contentLength(chunk)
                         .body(body);
@@ -173,7 +173,7 @@ public class MusicController {
         return ResponseEntity.ok()
             .contentType(mediaType)
             .header(HttpHeaders.ACCEPT_RANGES, "bytes")
-            .header(HttpHeaders.CACHE_CONTROL, "no-store")
+            .header(HttpHeaders.CACHE_CONTROL, "public, max-age=3600, must-revalidate")
             .contentLength(length)
             .body(new FileSystemResource(file));
     }

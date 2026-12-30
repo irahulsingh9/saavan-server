@@ -967,6 +967,18 @@
           <button class="faq-btn" type="button" aria-expanded="false">How do I install Saavan on Android?<svg aria-hidden="true"><use href="#icoPlus"/></svg></button>
           <div class="faq-answer">The Android APK will be available on this website from 31 December 2026, 11:59 PM IST. After that, download it, open it on your phone, allow installation from your browser if asked, then sign in with your phone number.</div>
         </div>
+        <div class="faq-item">
+          <button class="faq-btn" type="button" aria-expanded="false">Is Saavan affiliated with any commercial music service?<svg aria-hidden="true"><use href="#icoPlus"/></svg></button>
+          <div class="faq-answer">No. Saavan Music is an independent, open-source, self-hosted project. It is not affiliated with, endorsed by, or connected to any commercial streaming service or record label.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-btn" type="button" aria-expanded="false">What audio am I allowed to host?<svg aria-hidden="true"><use href="#icoPlus"/></svg></button>
+          <div class="faq-answer">Only audio you own or have explicit permission to distribute: original recordings, licensed indie releases, or Creative Commons works with proper attribution. Do not upload copyrighted commercial tracks without permission.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-btn" type="button" aria-expanded="false">How do copyright or takedown requests work?<svg aria-hidden="true"><use href="#icoPlus"/></svg></button>
+          <div class="faq-answer">Rights holders can report infringement through the project's GitHub repository or by contacting the developer. Unauthorized material is reviewed and removed promptly.</div>
+        </div>
       </div>
     </div>
   </section>
@@ -981,7 +993,7 @@
         <span class="brand-sub">M U S I C</span>
       </span>
     </a>
-    <span class="foot-copy">© 2026 Saavan Music · MIT License</span>
+    <span class="foot-copy">&copy; 2026 Saavan Music &middot; MIT License &middot; Independent open-source project, not affiliated with any commercial music service. Stream only audio you own or have permission to distribute.</span>
   </div>
 </footer>
 
@@ -1052,6 +1064,39 @@
       if (window.innerWidth > 960) closeMenu();
     });
   })();
+  // Cold-start-safe fetch: bounded timeout + exponential backoff retries for transient
+  // 502/503/504 responses and network drops (free Render instances sleep when idle).
+  function saavanFetch(url, options, cfg) {
+    cfg = cfg || {};
+    var method = (options && options.method) || 'GET';
+    var retries = cfg.retries != null ? cfg.retries : (method === 'GET' ? 3 : 0);
+    var timeoutMs = cfg.timeoutMs || 15000;
+    var attempt = 0;
+    function run() {
+      attempt++;
+      var opts = Object.assign({}, options || {});
+      var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, timeoutMs) : null;
+      if (ctrl) opts.signal = ctrl.signal;
+      return fetch(url, opts).then(function (r) {
+        if (timer) clearTimeout(timer);
+        var transient = r.status === 502 || r.status === 503 || r.status === 504;
+        if (transient && attempt <= retries) {
+          if (cfg.onRetry) cfg.onRetry(attempt, r.status);
+          return new Promise(function (res) { setTimeout(res, 600 * attempt); }).then(run);
+        }
+        return r;
+      }, function (err) {
+        if (timer) clearTimeout(timer);
+        if (attempt <= retries) {
+          if (cfg.onRetry) cfg.onRetry(attempt, 0);
+          return new Promise(function (res) { setTimeout(res, 600 * attempt); }).then(run);
+        }
+        throw err;
+      });
+    }
+    return run();
+  }
   (function () {
     var ids = ['heroDownloadBtn','downloadBtn','navDownloadBtn'];
     var st = document.getElementById('downloadStatus');
@@ -1099,10 +1144,17 @@
       if (!lock.available && !tick) tick = setInterval(render, 1000);
     }
     function fetchStatus() {
-      return fetch('/api/download/status', { cache: 'no-store' })
-        .then(function (r) { return r.json(); })
-        .then(apply)
-        .catch(function () {});
+      return saavanFetch('/api/download/status', { cache: 'no-store' }, {
+        retries: 3,
+        onRetry: function (n) {
+          showStatus('Server is waking up (free hosting can take ~30 seconds). Retrying ' + n + '/3...', '#d5f5a4');
+        }
+      })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) { if (d) apply(d); })
+        .catch(function () {
+          showStatus('Server is starting up. Please refresh in a moment.', '#f6c9a8');
+        });
     }
     function startDownload() {
       var a = document.createElement('a');
@@ -1262,11 +1314,11 @@
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showError('Please enter a valid email or leave it empty.'); emailEl.focus(); return; }
     submitBtn.disabled = true;
     submitBtn.textContent = 'Registering...';
-    fetch('/api/preregister', {
+    saavanFetch('/api/preregister', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: name, phone: phone, email: email })
-    })
+    }, { retries: 0, timeoutMs: 15000 })
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); })
       .then(function (res) {
         submitBtn.disabled = false;
@@ -1283,15 +1335,15 @@
       .catch(function () {
         submitBtn.disabled = false;
         submitBtn.textContent = 'Pre-register now';
-        showError('Server is not reachable right now. Please try again.');
+        showError('Server is starting up or unreachable right now (free hosting can take ~30 seconds). Please try again shortly.');
       });
   });
 
   function fetchPreCount() {
     var el = document.getElementById('preCount');
     if (!el) return;
-    fetch('/api/preregister/status', { cache: 'no-store' })
-      .then(function (r) { return r.json(); })
+    saavanFetch('/api/preregister/status', { cache: 'no-store' }, { retries: 2 })
+      .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
         if (d && d.count > 0) {
           el.textContent = d.count + (d.count === 1 ? ' person' : ' people') + ' already pre-registered';
@@ -1358,8 +1410,12 @@
     history.push({role:'user',content:t});
     input.value='';
     var typing=showTyping();
-    fetch('/api/assistant/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:t,history:history.slice(-10)})})
-      .then(function(r){return r.json();})
+    saavanFetch('/api/assistant/chat',
+      {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:t,history:history.slice(-10)})},
+      {retries:1,timeoutMs:20000,onRetry:function(n){
+        if(typing) typing.textContent='Server is waking up... retrying ('+n+')';
+      }})
+      .then(function(r){if(!r.ok) throw new Error('bad status'); return r.json();})
       .then(function(d){
         if(typing && typing.parentNode) typing.parentNode.removeChild(typing);
         var reply=d.reply||'Sorry, try again.';
@@ -1369,7 +1425,7 @@
       })
       .catch(function(){
         if(typing && typing.parentNode) typing.parentNode.removeChild(typing);
-        addMsg('Connection issue. Please try again in a moment. For quick help: login OTP, music playback, playlists, downloads, settings, admin dashboard.',true);
+        addMsg('Server is waking up or temporarily unreachable (free hosting can take ~30 seconds). Please try again in a moment. For quick help: login OTP, music playback, playlists, downloads, settings, admin dashboard.',true);
       });
   }
   send.onclick=sendMsg;
@@ -1470,7 +1526,7 @@
       });
     }
   }
-  fetch('/api/site/content', {cache:'no-store'})
+  saavanFetch('/api/site/content', {cache:'no-store'}, {retries:2})
     .then(function(r){ return r.ok ? r.json() : null; })
     .then(function(d){ if(d && d.sections) apply(d.sections); })
     .catch(function(){});

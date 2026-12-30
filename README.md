@@ -6,8 +6,8 @@ License: MIT (see `LICENSE`). Production/security notes: `SECURITY.md` and `docs
 
 ## Live
 - Website/server: https://saavan-server.onrender.com
-- Health: `GET /health` → `saavan-spring-ok`
-- Readiness (DB): `GET /ready` → 200 when DB reachable, 503 when not ready
+- Health (liveness, never cached): `GET /health` → `saavan-spring-ok`
+- Readiness (DB, never cached): `GET /ready` → 200 when DB reachable, 503 when not ready
 
 ## Modules
 - `server-spring` - Spring Boot REST server (**production**).
@@ -73,3 +73,11 @@ Repo includes `Dockerfile` and `render.yaml`. Render gives a permanent HTTPS URL
 ## Admin dashboard
 - Dashboard: `/admin/` (protected by `SAAVAN_ADMIN_KEY`).
 - Details: `server-spring/ADMIN_DASHBOARD.md`.
+
+## Zero-cost fixes & verification
+- Full implementation notes (cold-start retries, API/audio separation, OTP hardening, website fallback/legal, Android playback cache, distribution): `docs/ZERO_COST_FIXES.md`.
+- Reproducible checks (run against the local server described in the doc):
+  - `powershell -ExecutionPolicy Bypass -File scripts/verify-otp-hardening.ps1 [-Otp 123456]`
+  - `powershell -ExecutionPolicy Bypass -File scripts/verify-stream-and-cache.ps1`
+  - `powershell -ExecutionPolicy Bypass -File scripts/verify-no-secrets.ps1 [-ApkPath path\to\app.apk]`
+- Build Android release: JDK 17, `.\gradlew.bat assembleRelease` in `../saavan-android`; sign with the gitignored `keystore.properties`; `apksigner verify --print-certs` before publishing the website APK.
