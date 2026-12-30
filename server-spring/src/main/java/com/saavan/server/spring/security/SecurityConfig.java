@@ -2,6 +2,7 @@ package com.saavan.server.spring.security;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -26,8 +27,47 @@ import java.util.List;
 @EnableWebSecurity
 public class SecurityConfig {
 
+    private static final String[] PUBLIC_PATHS = {
+        "/", "/index.html", "/logo.png", "/assets/**", "/robots.txt", "/sitemap.xml",
+        "/site.webmanifest", "/admin", "/admin/", "/admin/**", "/api/admin/**",
+        "/api/assistant/**", "/api/ai/chat", "/api/site/**", "/api/catalog/**",
+        "/auth/**", "/health", "/ready", "/music/stream/**"
+    };
+
+    private void applyHeaders(HttpSecurity h) throws Exception {
+        h.headers(x -> {
+            x.frameOptions(f -> f.deny());
+            x.contentTypeOptions(c -> {});
+            x.referrerPolicy(r -> r.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN));
+            x.addHeaderWriter(new StaticHeadersWriter("Cross-Origin-Opener-Policy", "same-origin"));
+            x.addHeaderWriter(new StaticHeadersWriter("Cross-Origin-Resource-Policy", "same-origin"));
+            x.httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true).preload(true).maxAgeInSeconds(31536000));
+            x.contentSecurityPolicy(c -> c.policyDirectives(
+                "default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; script-src 'unsafe-inline'; img-src 'self' data:; media-src 'self'; font-src https://fonts.gstatic.com; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"));
+            x.permissionsPolicy(p -> p.policy("camera=(), microphone=(), geolocation=(), payment=(), usb=()"));
+        });
+    }
+
+    // Public paths: no JWT authentication attempted, so a stale/invalid Bearer token
+    // sent by a client cannot turn a permitted request into a 401.
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtDecoder jwtDecoder) throws Exception {
+    @Order(1)
+    public SecurityFilterChain publicChain(HttpSecurity http) throws Exception {
+        http
+            .securityMatcher(PUBLIC_PATHS)
+            .csrf(csrf -> csrf.disable())
+            .httpBasic(b -> b.disable())
+            .formLogin(f -> f.disable())
+            .logout(l -> l.disable())
+            .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+            .authorizeHttpRequests(a -> a.anyRequest().permitAll());
+        applyHeaders(http);
+        return http.build();
+    }
+
+    @Bean
+    @Order(2)
+    public SecurityFilterChain protectedChain(HttpSecurity http, JwtDecoder jwtDecoder) throws Exception {
         AuthenticationEntryPoint json401 = (request, response, ex) -> {
             response.setStatus(401);
             response.setContentType("application/json");
@@ -40,9 +80,7 @@ public class SecurityConfig {
             .formLogin(f -> f.disable())
             .logout(l -> l.disable())
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .authorizeHttpRequests(a -> a
-                .requestMatchers("/", "/index.html", "/logo.png", "/assets/**", "/robots.txt", "/sitemap.xml", "/site.webmanifest", "/admin", "/admin/", "/admin/**", "/api/admin/**", "/api/assistant/**", "/api/ai/chat", "/api/site/**", "/api/catalog/**", "/auth/**", "/health", "/ready", "/music/stream/**").permitAll()
-                .anyRequest().authenticated())
+            .authorizeHttpRequests(a -> a.anyRequest().authenticated())
             .oauth2ResourceServer(o -> o
                 .jwt(j -> j.decoder(jwtDecoder))
                 .authenticationEntryPoint(json401))
