@@ -160,6 +160,11 @@ public class CatalogController {
             String url = providers.resolveJiosaavnStream(id);
             if (url != null) return redirect(url);
             Map<String, Object> song = providers.jiosaavnSong(id);
+            // Dual-API fallback: without a licensed JioSaavn gateway, resolve the same
+            // track's official iTunes/Apple 30s preview so ExoPlayer gets a playable 302
+            // instead of a 422 JSON error that triggers long retry loops on the device.
+            String preview = itunesPreviewForSong(song);
+            if (preview != null) return redirect(preview);
             Map<String, Object> body = new LinkedHashMap<>();
             body.put("error", "Direct JioSaavn streaming needs a licensed API base (SAAVAN_SAAVN_API_BASE). Use webUrl to play on JioSaavn.");
             body.put("webUrl", song == null ? null : song.get("webUrl"));
@@ -692,6 +697,31 @@ public class CatalogController {
 
     private ResponseEntity<?> redirect(String url) {
         return ResponseEntity.status(HttpStatus.FOUND).header(HttpHeaders.LOCATION, URI.create(url).toString()).build();
+    }
+
+    /**
+     * Finds an official iTunes/Apple preview for a JioSaavn track by matching
+     * "title artist". Returns the direct preview URL, or null when none matches.
+     * Best-effort only: any provider failure returns null so the caller can fall
+     * back to its normal error response.
+     */
+    private String itunesPreviewForSong(Map<String, Object> song) {
+        if (song == null) return null;
+        try {
+            String title = String.valueOf(song.getOrDefault("title", "")).trim();
+            String artist = String.valueOf(song.getOrDefault("artist", "")).trim();
+            if (title.isEmpty() || "null".equals(title)) return null;
+            String query = artist.isEmpty() || "null".equals(artist) ? title : title + " " + artist;
+            List<Map<String, Object>> matches = providers.searchItunesSongs(query, 5);
+            if (matches == null) return null;
+            for (Map<String, Object> m : matches) {
+                Object p = m.get("previewUrl");
+                if (p != null && !String.valueOf(p).isBlank()) return String.valueOf(p);
+            }
+        } catch (Exception e) {
+            // Fallback resolution is optional; ignore and let the 422 path respond.
+        }
+        return null;
     }
 
     private Map<String, Object> podcastJson(Map<String, Object> r) {
