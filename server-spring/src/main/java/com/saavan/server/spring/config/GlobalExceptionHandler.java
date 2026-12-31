@@ -79,6 +79,6 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, Object>> handleGeneric(Exception e) {
         log.error("Unexpected error", e);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-            .body(Map.of("error", "internal server error: " + e.getClass().getName() + ": " + (e.getMessage() == null ? "" : e.getMessage())));
+            .body(Map.of("error", "internal server error"));
     }
 }
