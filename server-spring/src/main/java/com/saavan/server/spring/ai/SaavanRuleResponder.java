@@ -29,7 +29,7 @@ public final class SaavanRuleResponder {
             return "Goodbye! Enjoy your music on Saavan. Come back anytime! 🎶";
 
         if (matches(msg, "download app", "apk", "install app", "android app", "app download", "saavan app", "app kaise download"))
-            return "The Saavan Android APK is not available for download yet. It will be released on the official website soon. Users who already pre-registered get early access first. For updates, email helpsaavanmusic@gmail.com.";
+            return "The Saavan Android app v4.3.0 is live. Download the APK from the official website: https://saavan-server.onrender.com/downloads/saavan-app.apk (it redirects to the signed GitHub Release build). For help, email helpsaavanmusic@gmail.com.";
 
         if (matches(msg, "preregister", "pre register", "pre-register"))
 return "Pre-registration is now closed. Everyone who already pre-registered is on the early access list and will get the Android APK first. For any question, email helpsaavanmusic@gmail.com.";
@@ -105,7 +105,7 @@ return "Pre-registration is now closed. Everyone who already pre-registered is o
             return "Saavan supports dark and light themes. Toggle from Settings → Appearance. The website also has a theme toggle in the top-right corner.";
 
         if (matches(msg, "language setting", "language settings", "change language", "language change", "language kaise", "app language", "bhasha", "language support", "supported language", "supported languages"))
-            return "Language settings are in Settings → Language. Currently supports English. More languages coming soon.";
+            return "Language settings are on the sign-in screen language menu and in Settings → Language. The app currently supports English and Hindi, with more languages coming soon.";
 
         if (matches(msg, "notification", "notifications", "alerts"))
             return "Notification preferences are in Settings → Notifications. You can enable/disable push notifications for new music and updates.";

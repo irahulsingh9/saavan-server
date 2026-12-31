@@ -231,20 +231,33 @@ public class AdminOpsController {
         requireAdmin(key);
         String msg = body != null && body.get("message") != null
                 ? String.valueOf(body.get("message"))
-                : "Saavan Android app ab live hai! 12 baje download karo: https://saavan-server.onrender.com";
+                : "Saavan Android app ab live hai! Download karo: https://saavan-server.onrender.com/downloads/saavan-app.apk";
         List<Map<String, Object>> rows = jdbc.queryForList(
             "SELECT name, phone, email FROM pre_registrations");
-        int sent = 0, skipped = 0;
+        // ConsoleSmsSender only writes to server logs; it does not deliver real SMS.
+        boolean realProvider = !(sms instanceof com.saavan.server.spring.sms.ConsoleSmsSender);
+        int sent = 0, skipped = 0, loggedOnly = 0;
         for (Map<String, Object> r : rows) {
             String phone = String.valueOf(r.get("phone"));
+            if (!realProvider) {
+                try { sms.send(phone, msg); loggedOnly++; }
+                catch (Exception e) { System.err.println("SMS log failed for " + phone + ": " + e.getMessage()); skipped++; }
+                continue;
+            }
             try { sms.send(phone, msg); sent++; }
             catch (Exception e) { System.err.println("SMS failed for " + phone + ": " + e.getMessage()); skipped++; }
         }
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("ok", true);
         out.put("total", rows.size());
+        out.put("provider", sms.getClass().getSimpleName());
+        out.put("realSmsProvider", realProvider);
         out.put("smsSent", sent);
+        out.put("loggedOnly", loggedOnly);
         out.put("failed", skipped);
+        if (!realProvider) {
+            out.put("warning", "No SMS gateway configured (FAST2SMS_API_KEY missing). Messages were only written to server logs; no SMS was delivered.");
+        }
         return out;
     }
 

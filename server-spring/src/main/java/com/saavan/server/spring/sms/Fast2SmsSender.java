@@ -40,9 +40,21 @@ public class Fast2SmsSender implements SmsSender {
                     .POST(HttpRequest.BodyPublishers.ofString(body))
                     .build();
             HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
-            System.out.println("Fast2SMS response: " + res.body());
+            String respBody = res.body() == null ? "" : res.body();
+            System.out.println("Fast2SMS response: " + respBody);
+            // Fast2SMS signals acceptance with HTTP 2xx and "return":true (or return_code 200).
+            boolean accepted = res.statusCode() >= 200 && res.statusCode() < 300
+                    && (respBody.contains("\"return\":true") || respBody.contains("\"return_code\":200"));
+            if (!accepted) {
+                // Throw so the broadcast/admin caller counts this recipient as failed
+                // instead of reporting a false "sent".
+                throw new RuntimeException("Fast2SMS rejected message (HTTP " + res.statusCode() + "): "
+                        + respBody.substring(0, Math.min(300, respBody.length())));
+            }
+        } catch (RuntimeException e) {
+            throw e;
         } catch (Exception e) {
-            System.err.println("Fast2SMS send failed: " + e.getMessage());
+            throw new RuntimeException("Fast2SMS send failed: " + e.getMessage(), e);
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.saavan.server.spring.site;
 
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -7,6 +8,14 @@ import org.springframework.web.bind.annotation.GetMapping;
 
 @Controller
 public class SitePagesController {
+
+    /**
+     * Latest installable debug-signed build (v4.3.0 + phone/Google/Facebook auth,
+     * runtime English/Hindi switching). Kept on the GitHub Release so the server
+     * never has to store the binary itself.
+     */
+    private static final String APK_RELEASE_URL =
+        "https://github.com/irahulsingh9/saavan-android/releases/download/v4.3.0/saavan-4.3.0-auth.apk";
 
     @GetMapping({"/privacy", "/privacy/"})
     public String privacy() {
@@ -18,11 +27,11 @@ public class SitePagesController {
         return "forward:/preview/index.html";
     }
 
-    /** APK download stays closed until the Android app is fully ready. */
+    /** Redirect the website download button to the public GitHub Release APK. */
     @GetMapping("/downloads/saavan-app.apk")
-    public ResponseEntity<String> apk() {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND)
-            .header("Content-Type", "text/plain; charset=utf-8")
-            .body("Saavan APK is not available yet. It will open soon on https://saavan-server.onrender.com");
+    public ResponseEntity<Void> apk() {
+        return ResponseEntity.status(HttpStatus.FOUND)
+            .header(HttpHeaders.LOCATION, APK_RELEASE_URL)
+            .build();
     }
 }
