@@ -24,6 +24,7 @@ public class AuthController {
 
     private final OtpService otpService;
     private final TokenService tokenService;
+    private final OAuthService oauthService;
     private final org.springframework.jdbc.core.JdbcTemplate jdbc;
     private final RateLimiter requestLimiter = new RateLimiter(5, WINDOW_MS);
     private final RateLimiter verifyLimiter = new RateLimiter(10, WINDOW_MS);
@@ -37,9 +38,10 @@ public class AuthController {
     @Value("${saavan.security.trusted-proxy:false}")
     private boolean trustedProxy = false;
 
-    public AuthController(OtpService otpService, TokenService tokenService, org.springframework.jdbc.core.JdbcTemplate jdbc) {
+    public AuthController(OtpService otpService, TokenService tokenService, OAuthService oauthService, org.springframework.jdbc.core.JdbcTemplate jdbc) {
         this.otpService = otpService;
         this.tokenService = tokenService;
+        this.oauthService = oauthService;
         this.jdbc = jdbc;
     }
 
@@ -80,6 +82,31 @@ public class AuthController {
             throw new RateLimitException("too many attempts, try later");
         }
         return otpService.verifyOtp(phone, otp, ip, requestId);
+    }
+
+    @PostMapping("/google")
+    public Map<String, Object> googleSignIn(@RequestBody Map<String, Object> body, HttpServletRequest request) {
+        String idToken = body == null ? null : str(body.get("idToken"));
+        if (idToken == null || idToken.isBlank()) {
+            throw new IllegalArgumentException("missing id token");
+        }
+        String email = oauthService.verifyGoogle(idToken);
+        // Use email as the user identifier (phone field in token subject)
+        String subject = "oauth:google:" + email;
+        jdbc.update("INSERT INTO users (phone) VALUES (?) ON CONFLICT (phone) DO NOTHING", subject);
+        return tokenService.issue(subject);
+    }
+
+    @PostMapping("/facebook")
+    public Map<String, Object> facebookSignIn(@RequestBody Map<String, Object> body, HttpServletRequest request) {
+        String accessToken = body == null ? null : str(body.get("accessToken"));
+        if (accessToken == null || accessToken.isBlank()) {
+            throw new IllegalArgumentException("missing access token");
+        }
+        String email = oauthService.verifyFacebook(accessToken);
+        String subject = "oauth:facebook:" + email;
+        jdbc.update("INSERT INTO users (phone) VALUES (?) ON CONFLICT (phone) DO NOTHING", subject);
+        return tokenService.issue(subject);
     }
 
     @PostMapping("/token/refresh")

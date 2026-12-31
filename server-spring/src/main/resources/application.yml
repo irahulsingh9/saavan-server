@@ -40,6 +40,11 @@ saavan:
     hmac-key: ${SAAVAN_OTP_HMAC_KEY}
   admin:
     key: ${SAAVAN_ADMIN_KEY:}
+  oauth:
+    # Optional: Google OAuth Web client ID for verifying Google ID tokens. Leave empty to skip audience check.
+    google-client-id: ${SAAVAN_GOOGLE_CLIENT_ID:}
+    # Optional: Facebook App ID for verifying Facebook access tokens.
+    facebook-app-id: ${SAAVAN_FACEBOOK_APP_ID:}
   catalog:
     # Optional licensed/self-hosted JioSaavn gateway for direct audio streams (e.g. a Saavn API gateway).
     # Leave empty to serve full JioSaavn catalog metadata only (items then carry webUrl).
