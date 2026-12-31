@@ -2,6 +2,7 @@ package com.saavan.server.spring.admin;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.saavan.server.spring.security.UnauthorizedException;
+import com.saavan.server.spring.sms.SmsSender;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.*;
 
@@ -20,11 +21,13 @@ public class AdminOpsController {
     private final AdminService admin;
     private final JdbcTemplate jdbc;
     private final ObjectMapper mapper;
+    private final SmsSender sms;
 
-    public AdminOpsController(AdminService admin, JdbcTemplate jdbc, ObjectMapper mapper) {
+    public AdminOpsController(AdminService admin, JdbcTemplate jdbc, ObjectMapper mapper, SmsSender sms) {
         this.admin = admin;
         this.jdbc = jdbc;
         this.mapper = mapper;
+        this.sms = sms;
     }
 
     @GetMapping("/activity")
@@ -219,6 +222,35 @@ public class AdminOpsController {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("registrations", rows);
         out.put("totals", Map.of("total", total == null ? 0L : total, "today", today == null ? 0L : today, "week", week == null ? 0L : week));
+        return out;
+    }
+
+    @PostMapping("/broadcast-launch")
+    public Map<String, Object> broadcastLaunch(@RequestHeader(value = "X-Admin-Key", required = false) String key,
+                                              @RequestBody(required = false) Map<String, Object> body) {
+        requireAdmin(key);
+        String msg = body != null && body.get("message") != null
+                ? String.valueOf(body.get("message"))
+                : "Saavan Android app ab live hai! 12 baje download karo: https://saavan-server.onrender.com";
+        List<Map<String, Object>> rows = jdbc.queryForList(
+            "SELECT name, phone, email FROM pre_registrations");
+        int sent = 0, skipped = 0;
+        for (Map<String, Object> r : rows) {
+            String phone = String.valueOf(r.get("phone"));
+            String email = r.get("email") == null ? null : String.valueOf(r.get("email"));
+            // SMS only to users without email (email ones already notified by email)
+            if (email == null || email.isBlank() || "null".equals(email)) {
+                try { sms.send(phone, msg); sent++; }
+                catch (Exception e) { skipped++; }
+            } else {
+                skipped++;
+            }
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("ok", true);
+        out.put("total", rows.size());
+        out.put("smsSent", sent);
+        out.put("skippedEmailUsers", skipped);
         return out;
     }
 
