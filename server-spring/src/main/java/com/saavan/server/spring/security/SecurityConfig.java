@@ -30,6 +30,7 @@ public class SecurityConfig {
     private static final String[] PUBLIC_PATHS = {
         "/", "/index.html", "/logo.png", "/assets/**", "/robots.txt", "/sitemap.xml",
         "/site.webmanifest", "/downloads/**", "/preview", "/preview/", "/preview/**",
+        "/privacy", "/privacy/", "/privacy/**",
         "/admin", "/admin/", "/admin/**", "/api/admin/**",
         "/api/assistant/**", "/api/ai/chat", "/api/site/**", "/api/catalog/**",
         "/auth/**", "/health", "/ready", "/music/stream/**"

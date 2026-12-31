@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy Policy | Saavan Music</title>
+<meta name="description" content="Privacy Policy of Saavan Music. Learn what data we collect, how we use it, how we protect it, and how to contact us or delete your account.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://saavan-server.onrender.com/privacy/">
+<link rel="manifest" href="/site.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Saavan Music">
+<meta property="og:title" content="Privacy Policy | Saavan Music">
+<meta property="og:description" content="How Saavan Music collects, uses, and protects your data.">
+<meta property="og:url" content="https://saavan-server.onrender.com/privacy/">
+<meta name="theme-color" content="#1b1848" id="themeColorMeta">
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem('saavan-theme');
+      if (t !== 'light' && t !== 'dark') t = 'dark';
+      document.documentElement.setAttribute('data-theme', t);
+    } catch (e) { document.documentElement.setAttribute('data-theme', 'dark'); }
+  })();
+</script>
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/saavan_icon.png?v=2">
+<link rel="apple-touch-icon" href="/assets/saavan_icon.png?v=2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #1b1848; --bg-deep: #131038; --card: #25225c; --inner: #131036;
+    --pill: #1f1c52; --pill-2: #2e2a6b; --line: #46438f; --line-soft: rgba(70, 67, 143, .55);
+    --text: #eef2ff; --muted: #c7d2fe; --mint: #4ff0b4; --mint-ink: #0b2922;
+    --mint-soft: rgba(79, 240, 180, .12); --mint-line: rgba(79, 240, 180, .42);
+    --f-head: 'Outfit', 'Segoe UI', system-ui, sans-serif;
+    --f-body: 'Geist', 'Segoe UI', system-ui, sans-serif;
+    --f-mono: 'Geist Mono', ui-monospace, Consolas, monospace;
+    --shadow: 0 22px 60px rgba(4, 3, 24, .45);
+  }
+  html[data-theme="light"] {
+    --bg: #e9ebff; --bg-deep: #dfe2ff; --card: #ffffff; --inner: #eef0ff;
+    --pill: #e3e6ff; --pill-2: #d3d8ff; --line: #b9bfef; --line-soft: rgba(70, 67, 143, .28);
+    --text: #141338; --muted: #4c4b82; --mint: #10a97e; --mint-ink: #ffffff;
+    --mint-soft: rgba(16, 169, 126, .12); --mint-line: rgba(16, 169, 126, .45);
+    --shadow: 0 22px 50px rgba(30, 28, 90, .16);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--f-body); background: var(--bg); color: var(--text);
+    line-height: 1.6; -webkit-font-smoothing: antialiased; position: relative; overflow-x: hidden;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+    background:
+      radial-gradient(520px 420px at 6% 2%, rgba(34, 211, 154, .26), transparent 68%),
+      radial-gradient(560px 460px at 96% 6%, rgba(79, 240, 180, .17), transparent 66%),
+      radial-gradient(640px 520px at 82% 46%, rgba(90, 60, 220, .28), transparent 70%),
+      var(--bg);
+  }
+  a { color: inherit; text-decoration: none; }
+  .wrap { width: min(900px, calc(100% - 48px)); margin: 0 auto; }
+  header {
+    position: sticky; top: 0; z-index: 50; background: rgba(19, 16, 56, .82);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--line-soft);
+  }
+  html[data-theme="light"] header { background: rgba(223, 226, 255, .86); }
+  .nav { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 20px; }
+  .brand { display: inline-flex; align-items: center; gap: 9px; }
+  .brand svg { width: 26px; height: 26px; }
+  .brand-text { display: flex; flex-direction: column; line-height: 1; }
+  .brand-name { font-family: var(--f-head); font-size: 20px; font-weight: 600; letter-spacing: -.4px; color: var(--text); }
+  .brand-sub { font-family: var(--f-mono); font-size: 8px; letter-spacing: 3.1px; color: var(--muted); margin-top: 4px; }
+  .nav-right { display: flex; align-items: center; gap: 10px; }
+  .nav-link { font-size: 14px; color: var(--muted); padding: 8px 14px; border-radius: 999px; transition: color .2s, background .2s; }
+  .nav-link:hover { color: var(--text); background: var(--pill); }
+  .btn-mint { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 18px; border-radius: 999px; background: var(--mint); color: var(--mint-ink); font-weight: 600; font-size: 14px; border: 0; cursor: pointer; transition: transform .2s, filter .2s; }
+  .btn-mint:hover { transform: translateY(-1px); filter: brightness(1.05); }
+  .btn-mint svg { width: 16px; height: 16px; }
+  .main { padding: 56px 0 80px; }
+  .eyebrow { font-family: var(--f-mono); font-size: 12px; letter-spacing: 1px; color: var(--mint); text-transform: uppercase; }
+  h1 { font-family: var(--f-head); font-size: clamp(34px, 5vw, 52px); font-weight: 700; line-height: 1.1; letter-spacing: -1px; margin-top: 12px; }
+  .updated { font-family: var(--f-mono); font-size: 12.5px; color: var(--muted); margin-top: 14px; }
+  .intro { font-size: 17px; color: var(--muted); margin-top: 18px; max-width: 720px; }
+  .policy { display: grid; gap: 16px; margin-top: 34px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 24px; padding: 26px 26px 28px; }
+  .card h2 { font-family: var(--f-head); font-size: 22px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 12px; }
+  .card h2 .n { width: 28px; height: 28px; flex: 0 0 auto; border-radius: 50%; background: var(--mint-soft); border: 1px solid var(--mint-line); color: var(--mint); font-family: var(--f-mono); font-size: 12px; display: grid; place-items: center; }
+  .card h3 { font-family: var(--f-head); font-size: 16.5px; font-weight: 500; color: var(--text); margin-top: 18px; }
+  .card p { font-size: 15px; color: var(--muted); margin-top: 10px; line-height: 1.65; }
+  .card ul { list-style: none; display: grid; gap: 8px; margin-top: 10px; }
+  .card li { font-size: 15px; color: var(--muted); display: flex; gap: 10px; align-items: flex-start; line-height: 1.55; }
+  .card li::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--mint); margin-top: 9px; flex: 0 0 auto; }
+  .card a { color: var(--mint); }
+  .card a:hover { text-decoration: underline; }
+  .contact-box { margin-top: 16px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .contact-row { background: var(--pill); border: 1px solid var(--line-soft); border-radius: 16px; padding: 14px 16px; }
+  .contact-row b { display: block; font-family: var(--f-mono); font-size: 11px; letter-spacing: .8px; text-transform: uppercase; color: var(--mint); font-weight: 500; }
+  .contact-row span, .contact-row a { display: block; font-size: 15px; color: var(--text); margin-top: 4px; word-break: break-word; }
+  .contact-row a { color: var(--mint); }
+  .back-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 28px; }
+  .btn-ghost { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 20px; border-radius: 999px; background: var(--pill); border: 1px solid var(--line); color: var(--text); font-size: 14px; font-weight: 500; }
+  .btn-ghost:hover { background: var(--pill-2); }
+  footer { background: var(--bg-deep); border-top: 1px solid var(--line-soft); }
+  .foot { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 90px; padding: 20px 0; flex-wrap: wrap; }
+  .foot-copy { font-size: 13px; color: var(--muted); }
+  .foot-links { display: flex; gap: 18px; flex-wrap: wrap; }
+  .foot-links a { font-size: 13.5px; color: var(--muted); }
+  .foot-links a:hover { color: var(--mint); }
+  @media (max-width: 680px) {
+    .wrap { width: calc(100% - 32px); }
+    .card { padding: 22px 20px 24px; }
+    .contact-box { grid-template-columns: 1fr; }
+    .nav-link { display: none; }
+    .foot { justify-content: center; text-align: center; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="dropGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#56e6a8"/><stop offset="1" stop-color="#2bbf8c"/>
+    </linearGradient>
+    <symbol id="logoDrop" viewBox="0 0 32 32">
+      <path d="M16 2.4C16 2.4 6.6 12.4 6.6 20a9.4 9.4 0 0 0 18.8 0C25.4 12.4 16 2.4 16 2.4z" fill="url(#dropGrad)"/>
+      <path d="M17.2 11.6v7.2a2.6 2.6 0 1 1-1.7-2.4v-5.8l4.4-1.1v2.2l-2.7.7z" fill="#0b2922"/>
+    </symbol>
+    <symbol id="icoDownload" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.2-4.2M12 15l4.2-4.2M5 20h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="icoMoon" viewBox="0 0 24 24"><path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5a8.6 8.6 0 1 0 10.7 10.7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="icoSun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5.3 5.3l1.7 1.7M17 17l1.7 1.7M18.7 5.3 17 7M7 17l-1.7 1.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  </defs>
+</svg>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="/" aria-label="Saavan home">
+      <svg aria-hidden="true"><use href="#logoDrop"/></svg>
+      <span class="brand-text"><span class="brand-name">saavan</span><span class="brand-sub">M U S I C</span></span>
+    </a>
+    <div class="nav-right">
+      <a class="nav-link" href="/">Home</a>
+      <a class="nav-link" href="/#contact">Contact us</a>
+      <button id="themeToggle" class="btn-ghost" type="button" aria-label="Toggle light and dark theme" style="width:40px;padding:0;justify-content:center">
+        <svg id="themeIcon" width="17" height="17" aria-hidden="true"><use href="#icoMoon"/></svg>
+      </button>
+      <a class="btn-mint" href="/downloads/saavan-app.apk" download>
+        <svg aria-hidden="true"><use href="#icoDownload"/></svg>
+        Download
+      </a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap main">
+  <p class="eyebrow">Legal</p>
+  <h1>Privacy Policy</h1>
+  <p class="updated">Last Updated: December 31, 2026</p>
+  <p class="intro">Saavan Music is built to respect your privacy. This policy explains what data we collect, why we collect it, how we protect it, and the choices you have.</p>
+
+  <div class="policy">
+    <section class="card" id="information-we-collect">
+      <h2><span class="n">1</span> Information We Collect</h2>
+      <h3>a) Account Information</h3>
+      <p>When you create an account or sign in, we may collect:</p>
+      <ul>
+        <li>Email address and encrypted password (if you sign in with email)</li>
+        <li>Phone number (if you choose to sign in with your phone number/OTP)</li>
+        <li>Basic profile preferences (such as your selected language)</li>
+      </ul>
+      <h3>b) App Usage &amp; Preferences</h3>
+      <p>To make the app work the way you like, we store:</p>
+      <ul>
+        <li>Audio settings (such as equalizer presets, 3D haptics preferences, and playback settings)</li>
+        <li>Saved playlists, liked tracks, favorite genres, and podcast subscriptions</li>
+      </ul>
+      <h3>c) Technical &amp; Device Information</h3>
+      <p>When you interact with our servers, limited technical data may be logged automatically for security and performance:</p>
+      <ul>
+        <li>App version, Android OS version, and device type</li>
+        <li>Error/crash logs to help fix bugs and improve stability</li>
+      </ul>
+      <p>We do not collect sensitive permissions such as contacts, camera, SMS history, or precise GPS location unless a specific feature explicitly asks for it and you grant permission.</p>
+    </section>
+
+    <section class="card" id="how-we-use">
+      <h2><span class="n">2</span> How We Use Your Information</h2>
+      <p>We use the information we collect only to:</p>
+      <ul>
+        <li>Create, secure, and manage your Saavan Music account</li>
+        <li>Deliver music, podcasts, and personalized listening features (like My Rhythm and custom genres)</li>
+        <li>Remember your EQ, audio, and language preferences across sessions</li>
+        <li>Fix crashes, prevent abuse, and improve app performance</li>
+        <li>Respond to support requests or pre-registration inquiries</li>
+      </ul>
+    </section>
+
+    <section class="card" id="data-security">
+      <h2><span class="n">3</span> Data Security</h2>
+      <p>We take reasonable technical measures to protect your data:</p>
+      <ul>
+        <li>All communication between the app and our servers is encrypted using HTTPS / TLS (256-bit encryption).</li>
+        <li>Passwords are never stored in plain text.</li>
+        <li>Because Saavan Music is open-source, anyone can review our source code to verify how data is handled.</li>
+      </ul>
+    </section>
+
+    <section class="card" id="third-party">
+      <h2><span class="n">4</span> Third-Party Services &amp; Links</h2>
+      <p>Saavan Music does not use third-party advertising networks or sell user data to data brokers.</p>
+      <p><strong>Hosting &amp; Infrastructure:</strong> Our backend services are hosted on Render (saavan-server.onrender.com), which may process standard server request logs (such as IP address and request timestamps) to deliver the Service securely.</p>
+      <p><strong>External Content:</strong> Podcasts or audio streams fetched from third-party public sources may be subject to those providers' own privacy policies.</p>
+    </section>
+
+    <section class="card" id="retention">
+      <h2><span class="n">5</span> Data Retention &amp; Account Deletion</h2>
+      <p>We keep your account information only for as long as your account is active or as needed to provide the Service.</p>
+      <p>You can request to access, update, or permanently delete your account and associated data at any time by contacting us at the email below. Once verified, we will delete your personal data from our active servers within a reasonable timeframe.</p>
+    </section>
+
+    <section class="card" id="children">
+      <h2><span class="n">6</span> Children's Privacy</h2>
+      <p>Saavan Music is not intended for children under the age of 13. We do not knowingly collect personal information from children under 13. If you believe a child has provided us with personal data, please contact us so we can remove it.</p>
+    </section>
+
+    <section class="card" id="changes">
+      <h2><span class="n">7</span> Changes to This Privacy Policy</h2>
+      <p>We may update this Privacy Policy from time to time as Saavan Music grows and adds new features. When we do, we will update the "Last Updated" date at the top of this page. Continued use of the app after changes means you accept the updated policy.</p>
+    </section>
+
+    <section class="card" id="contact-us">
+      <h2><span class="n">8</span> Contact Us</h2>
+      <p>If you have any questions about this Privacy Policy, your data, or want to request account deletion, reach out to us:</p>
+      <div class="contact-box">
+        <div class="contact-row"><b>App Name</b><span>Saavan Music</span></div>
+        <div class="contact-row"><b>Website</b><a href="https://saavan-server.onrender.com" target="_blank" rel="noopener">https://saavan-server.onrender.com</a></div>
+        <div class="contact-row"><b>Email</b><a href="mailto:your-support-email@example.com">your-support-email@example.com</a></div>
+        <div class="contact-row"><b>Instagram</b><a href="https://www.instagram.com/saavan.music" target="_blank" rel="noopener">@saavan.music</a></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="back-row">
+    <a class="btn-ghost" href="/">← Back to home</a>
+    <a class="btn-ghost" href="/#contact">Contact us</a>
+    <a class="btn-mint" href="/downloads/saavan-app.apk" download>
+      <svg aria-hidden="true"><use href="#icoDownload"/></svg>
+      Download for Android
+    </a>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <span class="foot-copy">&copy; 2026 Saavan Music · MIT License</span>
+    <div class="foot-links">
+      <a href="/">Home</a>
+      <a href="/#contact">Contact us</a>
+      <a href="/privacy/">Privacy Policy</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var btn = document.getElementById('themeToggle');
+  var icon = document.getElementById('themeIcon');
+  var meta = document.getElementById('themeColorMeta');
+  function sync() {
+    var t = document.documentElement.getAttribute('data-theme') || 'dark';
+    if (icon) icon.innerHTML = '<use href="' + (t === 'light' ? '#icoSun' : '#icoMoon') + '"/>';
+    if (meta) meta.setAttribute('content', t === 'light' ? '#e9ebff' : '#1b1848');
+  }
+  sync();
+  if (btn) btn.addEventListener('click', function () {
+    var cur = document.documentElement.getAttribute('data-theme') || 'dark';
+    var next = cur === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    try { localStorage.setItem('saavan-theme', next); } catch (e) {}
+    sync();
+  });
+})();
+</script>
+</body>
+</html>
