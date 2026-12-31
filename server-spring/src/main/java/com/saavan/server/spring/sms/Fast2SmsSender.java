@@ -9,10 +9,16 @@ import java.nio.charset.StandardCharsets;
 
 public class Fast2SmsSender implements SmsSender {
     private final String apiKey;
+    private final String senderId;
     private final HttpClient http = HttpClient.newHttpClient();
 
     public Fast2SmsSender(String apiKey) {
+        this(apiKey, System.getenv("FAST2SMS_SENDER_ID") == null ? "SAVMUS" : System.getenv("FAST2SMS_SENDER_ID"));
+    }
+
+    public Fast2SmsSender(String apiKey, String senderId) {
         this.apiKey = apiKey;
+        this.senderId = (senderId == null || senderId.isBlank()) ? "SAVMUS" : senderId.trim();
     }
 
     @Override
@@ -25,7 +31,8 @@ public class Fast2SmsSender implements SmsSender {
                 numbers = "91" + numbers;
             }
             String body = "route=q&message=" + URLEncoder.encode(message, StandardCharsets.UTF_8)
-                    + "&language=unicode&flash=0&numbers=" + numbers;
+                    + "&language=unicode&flash=0&numbers=" + numbers
+                    + "&sender_id=" + URLEncoder.encode(senderId, StandardCharsets.UTF_8);
             HttpRequest req = HttpRequest.newBuilder()
                     .uri(URI.create("https://www.fast2sms.com/dev/bulkV2"))
                     .header("authorization", apiKey)
