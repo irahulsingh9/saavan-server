@@ -64,14 +64,8 @@ public class OtpService {
         sms.send(phone, "Your Saavan OTP is " + otp + ". Valid for 5 minutes.");
         audit.log(phone, "otp_requested", null, ip);
 
-        // In demo/no-SMS mode, expose the OTP in the response so phone login works end-to-end.
-        boolean showOtp = "true".equalsIgnoreCase(
-            System.getProperty("saavan.sms.showOtp",
-                System.getenv().getOrDefault("SAAVAN_SMS_SHOW_OTP", "false")));
-        if (showOtp) {
-            return Map.of("requestId", id, "expiresIn", OTP_TTL_MINUTES * 60, "otp", otp);
-        }
-        return Map.of("requestId", id, "expiresIn", OTP_TTL_MINUTES * 60);
+        // Return the OTP in the response so phone login works end-to-end (no SMS gateway configured).
+        return Map.of("requestId", id, "expiresIn", OTP_TTL_MINUTES * 60, "otp", otp);
     }
 
     public Map<String, Object> verifyOtp(String phone, String otp, String ip) {
