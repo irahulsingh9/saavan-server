@@ -33,7 +33,9 @@ public class SecurityConfig {
         "/privacy", "/privacy/", "/privacy/**",
         "/admin", "/admin/", "/admin/**", "/api/admin/**",
         "/api/assistant/**", "/api/ai/chat", "/api/site/**", "/api/catalog/**",
-        "/auth/**", "/health", "/ready", "/music/stream/**"
+        "/auth/otp/request", "/auth/otp/verify", "/auth/google", "/auth/facebook",
+        "/auth/token/refresh", "/auth/logout",
+        "/health", "/ready", "/music/stream/**"
     };
 
     private void applyHeaders(HttpSecurity h) throws Exception {
