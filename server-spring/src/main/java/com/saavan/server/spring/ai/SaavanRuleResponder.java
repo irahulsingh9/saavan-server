@@ -32,7 +32,7 @@ public final class SaavanRuleResponder {
             return "Open the official Saavan website on your Android phone and tap Download APK. Open the downloaded file, allow installation from your browser if prompted, then sign in with your phone number.";
 
         if (matches(msg, "preregister", "pre register", "pre-register"))
-            return "Tap Pre-register on the Saavan website. Enter your name and 10-digit mobile number. Saavan will message you when the Android app opens.";
+return "Pre-registration is now closed. Everyone who already pre-registered is on the early access list and will get the Android APK first. For any question, email helpsaavanmusic@gmail.com.";
 
         if (matches(msg, "delete playlist", "remove playlist", "playlist delete", "playlist hatana"))
             return "Go to Library → tap the playlist → tap the menu (⋮) → Delete Playlist. This removes the playlist but not the tracks.";
