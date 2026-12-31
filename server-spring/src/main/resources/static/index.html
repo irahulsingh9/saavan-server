@@ -1453,10 +1453,18 @@
       fetch('/api/catalog/trending/previews?limit=12')
         .then(function (r) { return r.json(); })
         .then(function (d) {
-          var items = (d.items || []).filter(function (x) { return x.previewUrl; });
-          if (!items.length) { tList.innerHTML = '<p class="muted">Trending previews are loading. Please refresh in a moment.</p>'; return; }
+          // iTunes top-chart items expose the playable preview through the same-origin
+          // /api/catalog/itunes/preview/{id} proxy (streamUrl) when previewUrl is empty.
+          function playableUrl(x) {
+            if (x.previewUrl) return x.previewUrl;
+            if (x.streamUrl) return x.streamUrl;
+            return '';
+          }
+          var items = (d.items || []).filter(function (x) { return playableUrl(x); });
+          if (!items.length) { tList.innerHTML = '<p class="muted">Trending previews are unavailable right now. Please refresh in a moment.</p>'; return; }
           tList.innerHTML = '';
           items.forEach(function (item) {
+            var audioSrc = playableUrl(item);
             var card = document.createElement('button');
             card.type = 'button';
             card.style.cssText = 'display:flex;align-items:center;gap:10px;text-align:left;padding:10px;border-radius:16px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);cursor:pointer;color:inherit';
@@ -1465,7 +1473,7 @@
             var b = document.createElement('b'); b.textContent = item.title || 'Track'; b.style.cssText = 'font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
             var s = document.createElement('span'); s.textContent = (item.artist || '') + ' · 0:30 preview'; s.style.cssText = 'font-size:11px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
             meta.appendChild(b); meta.appendChild(s); card.appendChild(img); card.appendChild(meta);
-            card.onclick = function () { tAudio.src = item.previewUrl; tAudio.play().catch(function () {}); };
+            card.onclick = function () { tAudio.src = audioSrc; tAudio.play().catch(function () {}); };
             tList.appendChild(card);
           });
         })
