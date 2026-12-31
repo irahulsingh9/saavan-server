@@ -56,13 +56,45 @@ public class CatalogController {
         String kind = type == null ? "song" : type.toLowerCase(Locale.ROOT);
 
         List<Map<String, Object>> items = new ArrayList<>();
+        List<String> tried = new ArrayList<>();
         if ("podcast".equals(kind)) {
-            if ("all".equals(src) || "itunes".equals(src)) items.addAll(providers.searchItunesPodcasts(query, capped));
-            if ("all".equals(src) || "jiosaavn".equals(src)) items.addAll(providers.searchJiosaavnPodcasts(query, Math.min(capped, 10)));
-            if ("all".equals(src) || "youtube".equals(src)) items.addAll(providers.searchYouTubePodcasts(query, Math.min(capped, 10)));
+            if ("all".equals(src) || "itunes".equals(src)) {
+                tried.add("itunes-podcasts");
+                items.addAll(providers.searchItunesPodcasts(query, capped));
+            }
+            if ("all".equals(src) || "jiosaavn".equals(src)) {
+                tried.add("jiosaavn-podcasts");
+                items.addAll(providers.searchJiosaavnPodcasts(query, Math.min(capped, 10)));
+            }
+            if ("all".equals(src) || "youtube".equals(src)) {
+                tried.add("youtube-podcasts");
+                items.addAll(providers.searchYouTubePodcasts(query, Math.min(capped, 10)));
+            }
         } else {
-            if ("all".equals(src) || "jiosaavn".equals(src)) items.addAll(providers.searchJiosaavn(query, capped));
-            if ("all".equals(src) || "youtube".equals(src)) items.addAll(providers.searchYouTube(query, Math.min(capped, 10)));
+            // Dual-API chain: JioSaavn metadata first, iTunes official playable previews as companion/fallback,
+            // Deezer as a second independent fallback, YouTube when configured.
+            if ("all".equals(src) || "jiosaavn".equals(src)) {
+                tried.add("jiosaavn");
+                for (Map<String, Object> item : providers.searchJiosaavn(query, capped)) {
+                    item.putIfAbsent("links", CatalogProviderClient.musicLinks(
+                        String.valueOf(item.getOrDefault("title", "")),
+                        String.valueOf(item.getOrDefault("artist", ""))));
+                    items.add(item);
+                }
+            }
+            if ("all".equals(src) || "itunes".equals(src)) {
+                tried.add("itunes");
+                int previewLimit = items.isEmpty() ? capped : Math.min(capped, 8);
+                items.addAll(providers.searchItunesSongs(query, previewLimit));
+            }
+            if (items.isEmpty() && ("all".equals(src) || "deezer".equals(src))) {
+                tried.add("deezer");
+                items.addAll(providers.searchDeezerSongs(query, capped));
+            }
+            if ("all".equals(src) || "youtube".equals(src)) {
+                tried.add("youtube");
+                items.addAll(providers.searchYouTube(query, Math.min(capped, 10)));
+            }
         }
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("query", query);
@@ -70,8 +102,42 @@ public class CatalogController {
         out.put("source", src);
         out.put("count", items.size());
         out.put("items", items);
+        out.put("apisTried", tried);
         out.put("providers", providers.providerStatus());
         return out;
+    }
+
+    /** Primary/secondary iTunes preview search endpoint. */
+    @GetMapping("/api/catalog/itunes/search")
+    public Map<String, Object> itunesSearch(@RequestParam(name = "q") String q,
+                                            @RequestParam(name = "limit", required = false, defaultValue = "20") int limit) {
+        List<Map<String, Object>> items = providers.searchItunesSongs(q, limit);
+        return Map.of("query", q, "provider", "itunes", "count", items.size(), "items", items);
+    }
+
+    /** Secondary Deezer preview search endpoint. */
+    @GetMapping("/api/catalog/deezer/search")
+    public Map<String, Object> deezerSearch(@RequestParam(name = "q") String q,
+                                            @RequestParam(name = "limit", required = false, defaultValue = "20") int limit) {
+        List<Map<String, Object>> items = providers.searchDeezerSongs(q, limit);
+        return Map.of("query", q, "provider", "deezer", "count", items.size(), "items", items);
+    }
+
+    /** Redirects to the official 30-second Apple/iTunes preview audio. */
+    @GetMapping("/api/catalog/itunes/preview/{id}")
+    public ResponseEntity<?> itunesPreview(@PathVariable("id") String id) {
+        String url = providers.itunesPreviewUrl(id);
+        if (url != null) return redirect(url);
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "preview unavailable"));
+    }
+
+    /** Official platform deep links for a song (JioSaavn, YouTube, Spotify, Amazon Music, Apple Music). */
+    @GetMapping("/api/catalog/links")
+    public Map<String, Object> musicLinks(@RequestParam(name = "q", required = false, defaultValue = "") String q,
+                                          @RequestParam(name = "title", required = false, defaultValue = "") String title,
+                                          @RequestParam(name = "artist", required = false, defaultValue = "") String artist) {
+        String t = title.isBlank() ? q : title;
+        return Map.of("query", q, "title", t, "links", CatalogProviderClient.musicLinks(t, artist));
     }
 
     /** Redirects to a playable audio URL. YouTube items use the embedded player and have no direct URL. */
@@ -86,6 +152,11 @@ public class CatalogController {
             body.put("error", "Direct JioSaavn streaming needs a licensed API base (SAAVAN_SAAVN_API_BASE). Use webUrl to play on JioSaavn.");
             body.put("webUrl", song == null ? null : song.get("webUrl"));
             return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(body);
+        }
+        if ("itunes".equals(src)) {
+            String url = providers.itunesPreviewUrl(id);
+            if (url != null) return redirect(url);
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "iTunes preview unavailable"));
         }
         if ("youtube".equals(src)) {
             return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
@@ -171,6 +242,24 @@ public class CatalogController {
             m.put("section", r.get("section"));
             m.put("streamUrl", r.get("stream_url"));
             items.add(m);
+        }
+        // Dual-API fallback so Home & Discovery is never empty on a fresh install.
+        if (items.isEmpty()) {
+            items.addAll(providers.itunesTopSongs(20));
+            if (items.isEmpty()) {
+                Object trending = providers.jiosaavnTrending(15).get("items");
+                if (trending instanceof List<?> list) {
+                    for (Object o : list) {
+                        if (!(o instanceof Map<?, ?> raw)) continue;
+                        @SuppressWarnings("unchecked")
+                        Map<String, Object> t = (Map<String, Object>) raw;
+                        t.putIfAbsent("links", CatalogProviderClient.musicLinks(
+                            String.valueOf(t.getOrDefault("title", "")),
+                            String.valueOf(t.getOrDefault("artist", ""))));
+                        items.add(t);
+                    }
+                }
+            }
         }
         return Map.of("count", items.size(), "items", items);
     }

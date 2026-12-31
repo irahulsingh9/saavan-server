@@ -85,7 +85,150 @@ public class CatalogProviderClient {
         out.put("spotify", spot);
         out.put("youtube", Map.of("configured", !youtubeKey.isBlank(), "mode", "data-api-v3", "streaming", "embed-player"));
         out.put("podcasts", Map.of("configured", true, "mode", "itunes-search-api", "streaming", "rss-audio"));
+        out.put("itunes", Map.of("configured", true, "mode", "search-api", "streaming", "official-30s-preview"));
+        out.put("deezer", Map.of("configured", true, "mode", "public-api", "streaming", "official-30s-preview"));
         return out;
+    }
+
+    // =====================================================================
+    // iTunes Search API (official 30-second audio previews, no key required)
+    // =====================================================================
+
+    /** Searches Apple's official iTunes catalog. Returns items with playable 30-second preview audio. */
+    public List<Map<String, Object>> searchItunesSongs(String query, int limit) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        if (query == null || query.isBlank()) return out;
+        String term = query.trim().replace('+', ' ');
+        String url = "https://itunes.apple.com/search?term=" + enc(term)
+            + "&entity=song&limit=" + Math.max(1, Math.min(limit, 30));
+        try {
+            JsonNode root = getJson(url);
+            JsonNode results = root.path("results");
+            if (!results.isArray()) return out;
+            for (JsonNode n : results) {
+                if (!"song".equals(text(n, "kind"))) continue;
+                String id = n.path("trackId").asText("");
+                String title = text(n, "trackName");
+                if (id.isBlank() || title.isBlank()) continue;
+                Map<String, Object> item = baseItem("itunes", id, title);
+                item.put("artist", text(n, "artistName"));
+                item.put("album", text(n, "collectionName"));
+                String art = text(n, "artworkUrl100");
+                item.put("artworkUrl", art.replace("100x100bb", "600x600bb"));
+                item.put("durationSeconds", (int) (n.path("trackTimeMillis").asLong(0) / 1000));
+                item.put("releaseDate", text(n, "releaseDate"));
+                item.put("category", text(n, "primaryGenreName"));
+                item.put("streamType", "preview");
+                item.put("previewUrl", text(n, "previewUrl"));
+                item.put("streamUrl", "/api/catalog/itunes/preview/" + enc(id));
+                item.put("webUrl", text(n, "trackViewUrl"));
+                item.put("links", musicLinks(title, text(n, "artistName")));
+                out.add(item);
+            }
+        } catch (Exception e) {
+            log.warn("iTunes search failed: {}", e.getMessage());
+        }
+        return out;
+    }
+
+    /** Official Apple Music top songs chart with 30-second preview audio. */
+    public List<Map<String, Object>> itunesTopSongs(int limit) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        try {
+            JsonNode entries = getJson("https://itunes.apple.com/us/rss/topsongs/limit="
+                + Math.max(1, Math.min(limit, 50)) + "/json").path("feed").path("entry");
+            if (!entries.isArray()) return out;
+            for (JsonNode e : entries) {
+                String id = e.path("id").path("attributes").path("im:id").asText("");
+                String title = text(e.path("im:name"), "label");
+                if (id.isBlank() || title.isBlank()) continue;
+                String artist = text(e.path("im:artist"), "label");
+                Map<String, Object> item = baseItem("itunes", id, title);
+                item.put("artist", artist);
+                item.put("album", text(e.path("im:albumName"), "label"));
+                JsonNode images = e.path("im:image");
+                if (images.isArray() && !images.isEmpty()) {
+                    item.put("artworkUrl", text(images.get(images.size() - 1), "label")
+                        .replace("/100x100bb.jpg", "/600x600bb.jpg"));
+                }
+                item.put("durationSeconds", 30);
+                item.put("streamType", "preview");
+                item.put("previewUrl", text(e.path("preview"), "label"));
+                item.put("streamUrl", "/api/catalog/itunes/preview/" + enc(id));
+                item.put("webUrl", text(e.path("id").path("attributes"), "href"));
+                item.put("links", musicLinks(title, artist));
+                item.put("section", "top-charts");
+                out.add(item);
+            }
+        } catch (Exception e) {
+            log.warn("iTunes top songs failed: {}", e.getMessage());
+        }
+        return out;
+    }
+
+    /** Resolves the official 30-second preview audio URL for an iTunes track id. */
+    public String itunesPreviewUrl(String trackId) {
+        if (trackId == null || !trackId.matches("\\d{1,18}")) return null;
+        try {
+            JsonNode root = getJson("https://itunes.apple.com/lookup?id=" + enc(trackId) + "&entity=song");
+            JsonNode results = root.path("results");
+            if (results.isArray() && !results.isEmpty()) {
+                String url = text(results.get(0), "previewUrl");
+                if (!url.isBlank()) return url;
+            }
+        } catch (Exception e) {
+            log.warn("iTunes preview lookup failed: {}", e.getMessage());
+        }
+        return null;
+    }
+
+    // =====================================================================
+    // Deezer public API (secondary fallback metadata + official preview)
+    // =====================================================================
+
+    public List<Map<String, Object>> searchDeezerSongs(String query, int limit) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        if (query == null || query.isBlank()) return out;
+        try {
+            JsonNode root = getJson("https://api.deezer.com/search?q=" + enc(query.trim())
+                + "&limit=" + Math.max(1, Math.min(limit, 30)));
+            JsonNode data = root.path("data");
+            if (!data.isArray()) return out;
+            for (JsonNode n : data) {
+                String id = n.path("id").asText("");
+                String title = text(n, "title");
+                if (id.isBlank() || title.isBlank()) continue;
+                JsonNode artist = n.path("artist");
+                JsonNode album = n.path("album");
+                String artistName = text(artist, "name");
+                Map<String, Object> item = baseItem("deezer", id, title);
+                item.put("artist", artistName);
+                item.put("album", text(album, "title"));
+                item.put("artworkUrl", text(album, "cover_xl"));
+                item.put("durationSeconds", n.path("duration").asInt(0));
+                item.put("streamType", "preview");
+                item.put("previewUrl", text(n, "preview"));
+                item.put("webUrl", text(n, "link"));
+                item.put("links", musicLinks(title, artistName));
+                out.add(item);
+            }
+        } catch (Exception e) {
+            log.warn("Deezer search failed: {}", e.getMessage());
+        }
+        return out;
+    }
+
+    /** Official one-tap links to licensed platforms for a given song. */
+    public static Map<String, String> musicLinks(String title, String artist) {
+        String q = ((artist == null ? "" : artist.trim()) + " " + (title == null ? "" : title.trim())).trim();
+        String e = enc(q);
+        Map<String, String> links = new LinkedHashMap<>();
+        links.put("jiosaavn", "https://www.jiosaavn.com/search/song/" + e);
+        links.put("youtube", "https://www.youtube.com/results?search_query=" + e + "+official+music+video");
+        links.put("spotify", "https://open.spotify.com/search/" + e);
+        links.put("amazon", "https://music.amazon.com/search/" + e);
+        links.put("apple", "https://music.apple.com/us/search?term=" + e);
+        return links;
     }
 
     // =====================================================================
