@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saavan App · Screen Preview</title>
+<style>
+  :root { --bg:#0c0e16; --bg2:#11131b; --card:#161a26; --border:#242a3a; --text:#eef1f7; --muted:#93a0b8; --blue:#2f6bff; --green:#35d0a5; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:radial-gradient(1200px 700px at 70% -10%, #1a1d4a 0%, var(--bg) 60%); color:var(--text); font-family:'Segoe UI',system-ui,-apple-system,sans-serif; }
+  .app { display:flex; height:100vh; }
+  aside { width:280px; flex:none; background:rgba(17,19,27,.85); border-right:1px solid var(--border); display:flex; flex-direction:column; }
+  .brand { display:flex; align-items:center; gap:12px; padding:20px; border-bottom:1px solid var(--border); }
+  .logo { width:38px; height:38px; border-radius:50%; background:#1a1640; display:grid; place-items:center; font-size:20px; border:1px solid #3b3f7a; }
+  .brand h1 { font-size:16px; margin:0; }
+  .brand p { margin:2px 0 0; font-size:11px; color:var(--muted); }
+  .list { overflow:auto; padding:10px; flex:1; }
+  .list button { width:100%; text-align:left; background:transparent; border:1px solid transparent; color:var(--muted); padding:10px 12px; border-radius:12px; cursor:pointer; font-size:13px; display:flex; gap:10px; align-items:center; margin-bottom:4px; }
+  .list button:hover { background:rgba(255,255,255,.04); color:var(--text); }
+  .list button.active { background:rgba(47,107,255,.16); border-color:rgba(47,107,255,.45); color:#fff; }
+  .num { width:22px; font-size:11px; color:#63708c; text-align:right; flex:none; }
+  .foot { padding:14px 18px; font-size:11px; color:var(--muted); border-top:1px solid var(--border); line-height:1.6; }
+  main { flex:1; display:flex; flex-direction:column; overflow:hidden; }
+  header { padding:16px 26px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--border); background:rgba(12,14,22,.5); }
+  header h2 { margin:0; font-size:17px; }
+  header .meta { font-size:12px; color:var(--muted); }
+  .tabs { display:flex; gap:8px; }
+  .tabs button { background:var(--card); border:1px solid var(--border); color:var(--muted); padding:8px 14px; border-radius:999px; cursor:pointer; font-size:12px; }
+  .tabs button.on { background:var(--blue); border-color:var(--blue); color:#fff; }
+  .stage { flex:1; display:flex; align-items:center; justify-content:center; padding:24px; overflow:hidden; }
+  .phone-wrap { display:flex; align-items:center; gap:26px; max-height:100%; }
+  .phone { width:410px; height:min(84vh, 860px); border-radius:46px; border:10px solid #1c2231; background:#000; box-shadow:0 30px 80px rgba(0,0,0,.6), 0 0 0 1px #2c3550; overflow-y:auto; overflow-x:hidden; flex:none; scrollbar-width:thin; scrollbar-color:#31405f transparent; }
+  .phone img { display:block; width:100%; height:auto; }
+  .side { max-width:280px; }
+  .side .pill { display:inline-block; padding:5px 12px; border-radius:999px; background:rgba(53,208,165,.12); color:var(--green); font-size:11px; border:1px solid rgba(53,208,165,.3); margin-bottom:12px; }
+  .side h3 { margin:0 0 6px; font-size:24px; }
+  .side p { color:var(--muted); font-size:13px; line-height:1.6; margin:0 0 14px; }
+  .side .chip { display:inline-block; background:var(--card); border:1px solid var(--border); border-radius:8px; padding:5px 9px; font-size:11px; margin:0 4px 6px 0; color:#b9c5db; }
+  .navbtns { margin-top:14px; display:flex; gap:8px; }
+  .navbtns button { flex:1; background:var(--card); border:1px solid var(--border); color:var(--text); padding:9px; border-radius:10px; cursor:pointer; }
+  .navbtns button:hover { border-color:var(--blue); }
+  .gridview { display:none; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:26px; padding:26px; overflow:auto; width:100%; height:100%; align-content:start; }
+  .gridview .g { cursor:pointer; }
+  .gridview .g .frame { height:420px; overflow:hidden; border-radius:26px; border:1px solid var(--border); background:#000; position:relative; }
+  .gridview .g img { width:100%; display:block; }
+  .gridview .g .frame::after { content:""; position:absolute; left:0; right:0; bottom:0; height:70px; background:linear-gradient(transparent,#0c0e16); }
+  .gridview .g span { display:block; margin-top:10px; font-size:13px; color:#cbd5e8; }
+  .apiline { font-size:11px; color:var(--muted); margin-top:10px; line-height:1.6; }
+  .apiline code { color:#8fb0ff; }
+  @media (max-width:900px){ aside{display:none} .side{display:none} }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand">
+      <div class="logo">💧</div>
+      <div><h1>Saavan</h1><p>App screen preview</p></div>
+    </div>
+    <div class="list" id="list"></div>
+    <div class="foot">Screens exported from the Figma file.<br>Android app: <b>kotlin/</b> · APIs: <b>/api/catalog/*</b>, <b>/api/user/*</b></div>
+  </aside>
+  <main>
+    <header>
+      <div><h2 id="title">Splash Screen</h2><div class="meta" id="meta">1 / 18</div></div>
+      <div class="tabs">
+        <button id="one" class="on">Single view</button>
+        <button id="all">All screens</button>
+      </div>
+    </header>
+    <div class="stage" id="stage">
+      <div class="phone-wrap">
+        <div class="phone" id="phone"><img id="shot" alt=""></div>
+        <div class="side">
+          <div class="pill" id="pill">Figma · 390 px</div>
+          <h3 id="stitle"></h3>
+          <p id="sdesc"></p>
+          <div id="schips"></div>
+          <div class="navbtns"><button id="prev">← Prev</button><button id="next">Next →</button></div>
+          <div class="apiline" id="api"></div>
+        </div>
+      </div>
+    </div>
+    <div class="gridview" id="grid"></div>
+  </main>
+</div>
+<script>
+const SCREENS = [
+  { file:"splash.png", name:"Splash Screen", desc:"Brand splash with hi-res badge and Start Listening button.", api:"No API. Opens Login.", chips:["Static","Start Listening → Login"] },
+  { file:"login.png", name:"Login", desc:"Phone / Email sign in with OTP code, Google and Facebook options.", api:"POST /auth/otp/request · POST /auth/otp/verify", chips:["Phone tab","Email tab","OTP"] },
+  { file:"signup.png", name:"Sign Up", desc:"Create account with full name, email, phone and password.", api:"POST /auth/otp/request (phone verify) · POST /api/user/profile", chips:["Validation","Profile save"] },
+  { file:"categories.png", name:"Choose Music Categories", desc:"Pick 3+ vibes and genres to shape the daily mix.", api:"GET /api/catalog/genres · POST /api/settings/genres", chips:["24 genres","Multi-select","Continue"] },
+  { file:"home.png", name:"Home & Discovery", desc:"Music / Podcast switch, My Rhythm card, recently played, new releases and Hi-Res picks.", api:"GET /api/catalog/featured · GET /api/catalog/search · GET /api/catalog/podcasts", chips:["Music","Podcast","Player bar"] },
+  { file:"search.png", name:"Search & Browse", desc:"Search across JioSaavn, YouTube and Spotify. Recent searches and genre tiles.", api:"GET /api/catalog/search?q=&type=song|podcast&source=all", chips:["3 sources","Podcasts","Genres"] },
+  { file:"nowplaying.png", name:"Now Playing", desc:"Album art, seek bar, transport controls, lyrics and queue tabs.", api:"GET /api/catalog/songs/{source}/{id}/stream · GET /api/catalog/podcasts/{id}/episodes", chips:["ExoPlayer","Queue","24-bit UI"] },
+  { file:"lyrics.png", name:"Lyrics", desc:"Time-synced lyrics with tap-to-seek lines and mini transport.", api:"Lyrics service (LRCLIB, public) — see kotlin/LyricsRepository", chips:["Synced","Tap to seek"] },
+  { file:"library.png", name:"Library & Playlists", desc:"Unified library, Import from Spotify/YouTube/Apple Music, liked songs, playlists and tabs.", api:"GET /music/playlists · POST /music/playlists · GET /music/favorites", chips:["Playlists","Offline","Import"] },
+  { file:"podcasts.png", name:"Podcasts", desc:"World Top 50 podcasts, search, India/YouTube/Spotify filters and 50-show chart.", api:"GET /api/catalog/podcasts · GET /api/catalog/podcasts/{id}/episodes", chips:["Top 50","YouTube","Spotify"] },
+  { file:"profile.png", name:"User Profile", desc:"Avatar, current subscription, shortcut tiles and log out.", api:"GET /api/user/profile · GET /auth/me", chips:["Profile","Subscription"] },
+  { file:"personalinfo.png", name:"Personal Info", desc:"Edit name, email, phone, password, country, gender, avatar. Delete account link.", api:"GET/POST /api/user/profile · POST /auth/account/delete", chips:["Edit","Delete account"] },
+  { file:"settings.png", name:"Settings", desc:"Streaming quality, gapless, normalize volume, crossfade, Wi-Fi downloads, notifications, privacy.", api:"GET/POST /api/settings", chips:["Lossless","Cache","Notifications"] },
+  { file:"preferences.png", name:"Preferences", desc:"Music genres, languages, equalizer presets, autoplay, spatial audio and vibration toggles.", api:"GET/PUT /api/user/preferences", chips:["Genres","Languages","EQ"] },
+  { file:"help.png", name:"Help & Support", desc:"Support chat with topic chips, popular topics and message box.", api:"GET/POST /api/user/support/messages · POST /api/assistant/chat", chips:["Chat","Topics"] },
+  { file:"logout.png", name:"Log Out", desc:"Confirm log out of this device.", api:"POST /auth/logout", chips:["Session"] },
+  { file:"deleteaccount.png", name:"Delete Account", desc:"Confirm permanent account deletion.", api:"POST /auth/account/delete", chips:["Permanent"] },
+  { file:"privacy.png", name:"Privacy Policy", desc:"Privacy policy with section cards and Accept / Continue buttons.", api:"Static content · GET /api/site/content", chips:["Legal","Accept"] }
+];
+// keep grid order aligned with Figma file order
+const ORDER = ["splash","login","signup","privacy","categories","home","search","nowplaying","lyrics","library","podcasts","profile","personalinfo","settings","preferences","help","logout","delete"];
+SCREENS.sort((a,b)=>ORDER.indexOf(a.file.split('.')[0])-ORDER.indexOf(b.file.split('.')[0]));
+let idx = 0;
+const $ = id => document.getElementById(id);
+function renderList(){
+  $("list").innerHTML = SCREENS.map((s,i)=>`<button data-i="${i}" class="${i===idx?'active':''}"><span class="num">${String(i+1).padStart(2,'0')}</span>${s.name}</button>`).join("");
+  $("list").querySelectorAll("button").forEach(b=>b.onclick=()=>show(+b.dataset.i));
+}
+function show(i){
+  idx = (i + SCREENS.length) % SCREENS.length;
+  const s = SCREENS[idx];
+  $("shot").src = "screens/" + s.file;
+  $("title").textContent = s.name;
+  $("meta").textContent = (idx+1) + " / " + SCREENS.length + " · Figma frame 390 px";
+  $("stitle").textContent = s.name;
+  $("sdesc").textContent = s.desc;
+  $("schips").innerHTML = s.chips.map(c=>`<span class="chip">${c}</span>`).join("");
+  $("api").innerHTML = "API used:<br><code>" + s.api + "</code>";
+  $("phone").scrollTop = 0;
+  $("pill").textContent = "Screen " + String(idx+1).padStart(2,'0');
+  renderList();
+}
+function renderGrid(){
+  $("grid").innerHTML = SCREENS.map((s,i)=>`<div class="g" data-i="${i}"><div class="frame"><img src="screens/${s.file}"></div><span>${String(i+1).padStart(2,'0')} · ${s.name}</span></div>`).join("");
+  $("grid").querySelectorAll(".g").forEach(g=>g.onclick=()=>{ setView(false); show(+g.dataset.i); });
+}
+function setView(all){
+  $("stage").style.display = all ? "none" : "flex";
+  $("grid").style.display = all ? "grid" : "none";
+  $("one").classList.toggle("on", !all);
+  $("all").classList.toggle("on", all);
+  $("title").textContent = all ? "All screens" : SCREENS[idx].name;
+  $("meta").textContent = all ? SCREENS.length + " screens from Figma" : (idx+1) + " / " + SCREENS.length;
+}
+$("prev").onclick = ()=>show(idx-1);
+$("next").onclick = ()=>show(idx+1);
+$("one").onclick = ()=>setView(false);
+$("all").onclick = ()=>setView(true);
+document.addEventListener("keydown", e=>{
+  if ($("grid").style.display === "grid") return;
+  if (e.key === "ArrowRight") show(idx+1);
+  if (e.key === "ArrowLeft") show(idx-1);
+});
+renderGrid(); show(0);
+</script>
+</body>
+</html>

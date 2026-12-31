@@ -29,10 +29,10 @@ public final class SaavanRuleResponder {
             return "Goodbye! Enjoy your music on Saavan. Come back anytime! 🎶";
 
         if (matches(msg, "download app", "apk", "install app", "android app", "app download", "saavan app", "app kaise download"))
-            return "There is no Saavan Android app right now. Saavan is a self-hosted music server. The server code is on GitHub at github.com/irahulsingh9/saavan-server.";
+            return "Open the official Saavan website on your Android phone and tap Download APK. Open the downloaded file, allow installation from your browser if prompted, then sign in with your phone number.";
 
         if (matches(msg, "preregister", "pre register", "pre-register"))
-            return "Saavan does not have an Android app right now, so app pre-registration is closed.";
+            return "Tap Pre-register on the Saavan website. Enter your name and 10-digit mobile number. Saavan will message you when the Android app opens.";
 
         if (matches(msg, "delete playlist", "remove playlist", "playlist delete", "playlist hatana"))
             return "Go to Library → tap the playlist → tap the menu (⋮) → Delete Playlist. This removes the playlist but not the tracks.";

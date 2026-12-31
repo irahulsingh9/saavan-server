@@ -40,6 +40,35 @@ public class SiteController {
         return out;
     }
 
+    @GetMapping("/api/site/prereg/count")
+    public Map<String, Object> preregCount() {
+        Long total = jdbc.queryForObject("SELECT COUNT(*) FROM pre_registrations", Long.class);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("count", total == null ? 0L : total);
+        return out;
+    }
+
+    @PostMapping("/api/site/preregister")
+    public Map<String, Object> preregister(@RequestBody(required = false) Map<String, Object> body) {
+        String name = body == null || body.get("name") == null ? "" : String.valueOf(body.get("name")).trim();
+        String rawPhone = body == null || body.get("phone") == null ? "" : String.valueOf(body.get("phone")).trim();
+        String phone = rawPhone.replaceAll("[^0-9]", "");
+        if (phone.length() > 10 && phone.length() <= 13) phone = phone.substring(phone.length() - 10);
+        if (name.length() < 2) throw new IllegalArgumentException("Please enter your name");
+        if (name.length() > 120) name = name.substring(0, 120);
+        if (!phone.matches("[0-9]{10}")) throw new IllegalArgumentException("Please enter a 10-digit mobile number");
+        Long id = jdbc.queryForObject(
+            "INSERT INTO pre_registrations (name, phone) VALUES (?, ?) " +
+            "ON CONFLICT (phone) DO UPDATE SET name = EXCLUDED.name RETURNING id",
+            Long.class, name, phone);
+        Long total = jdbc.queryForObject("SELECT COUNT(*) FROM pre_registrations", Long.class);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("ok", true);
+        out.put("id", id == null ? 0L : id);
+        out.put("count", total == null ? 0L : total);
+        return out;
+    }
+
     @PostMapping("/api/site/visit")
     public Map<String, Object> visit(@RequestBody(required = false) Map<String, Object> body,
                                      HttpServletRequest req) {
