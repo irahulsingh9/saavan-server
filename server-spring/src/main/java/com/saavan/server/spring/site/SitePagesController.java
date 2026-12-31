@@ -1,7 +1,10 @@
 package com.saavan.server.spring.site;
 
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -15,7 +18,8 @@ public class SitePagesController {
      * Kept on the GitHub Release so the server never has to store the binary itself.
      */
     private static final String APK_RELEASE_URL =
-        "https://github.com/irahulsingh9/saavan-android/releases/download/v4.3.0/saavan-4.3.0-0f42419.apk";
+        "https://github.com/irahulsingh9/saavan-android/releases/latest/download/saavan-app.apk";
+    private static final String LOCAL_APK = "static/downloads/saavan-app.apk";
 
     @GetMapping({"/privacy", "/privacy/"})
     public String privacy() {
@@ -27,9 +31,17 @@ public class SitePagesController {
         return "forward:/preview/index.html";
     }
 
-    /** Redirect the website download button to the public GitHub Release APK. */
+    /** Serves the latest signed release APK stored on the server (falls back to GitHub Release). */
     @GetMapping("/downloads/saavan-app.apk")
-    public ResponseEntity<Void> apk() {
+    public ResponseEntity<?> apk() {
+        Resource local = new ClassPathResource(LOCAL_APK);
+        if (local.exists()) {
+            return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType("application/vnd.android.package-archive"))
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"saavan-4.4.0.apk\"")
+                .header(HttpHeaders.CACHE_CONTROL, "public, max-age=300")
+                .body(local);
+        }
         return ResponseEntity.status(HttpStatus.FOUND)
             .header(HttpHeaders.LOCATION, APK_RELEASE_URL)
             .build();

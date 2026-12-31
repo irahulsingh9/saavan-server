@@ -1,5 +1,7 @@
 package com.saavan.server.spring.catalog;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.saavan.server.spring.admin.AdminService;
 import com.saavan.server.spring.security.UnauthorizedException;
 import org.springframework.http.HttpHeaders;
@@ -11,7 +13,14 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -27,11 +36,14 @@ public class CatalogController {
     private final CatalogProviderClient providers;
     private final JdbcTemplate jdbc;
     private final AdminService admin;
+    private final ObjectMapper mapper;
+    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(6)).followRedirects(HttpClient.Redirect.NORMAL).build();
 
-    public CatalogController(CatalogProviderClient providers, JdbcTemplate jdbc, AdminService admin) {
+    public CatalogController(CatalogProviderClient providers, JdbcTemplate jdbc, AdminService admin, ObjectMapper mapper) {
         this.providers = providers;
         this.jdbc = jdbc;
         this.admin = admin;
+        this.mapper = mapper;
     }
 
     // ---------- public catalog ----------
@@ -177,7 +189,9 @@ public class CatalogController {
                 "%" + query.toLowerCase(Locale.ROOT) + "%", "%" + query.toLowerCase(Locale.ROOT) + "%", capped);
         for (Map<String, Object> r : rows) items.add(podcastJson(r));
         if (query.isEmpty()) {
-            items.addAll(providers.searchItunesPodcasts("top podcasts", Math.min(capped, 10)));
+            items.addAll(providers.searchItunesPodcasts("top podcasts", capped));
+            if (items.size() < capped) items.addAll(providers.searchItunesPodcasts("podcast", capped));
+            items = dedupeItems(items, capped);
         } else {
             List<Map<String, Object>> itunes = providers.searchItunesPodcasts(query, Math.min(capped, 20));
             items.addAll(itunes);
@@ -374,6 +388,189 @@ public class CatalogController {
     public Map<String, Object> youtubeTrending(@RequestParam(name = "limit", required = false, defaultValue = "20") int limit,
                                                @RequestParam(name = "region", required = false, defaultValue = "IN") String region) {
         return providers.youtubeTrendingMusic(clamp(limit, 1, 50), region);
+    }
+
+    // ---------- companion APIs: suggestions, trending previews, playlist import ----------
+
+    /** 4-6 playable suggestions from the same mood/artist as the seed (song that just ended). */
+    @GetMapping("/api/catalog/suggestions")
+    public Map<String, Object> suggestions(@RequestParam(name = "seed", required = false, defaultValue = "") String seed,
+                                           @RequestParam(name = "limit", required = false, defaultValue = "6") int limit) {
+        int capped = clamp(limit, 1, 12);
+        String query = seed == null ? "" : seed.trim();
+        if (query.isEmpty()) query = "top hits";
+        List<Map<String, Object>> items = new ArrayList<>(providers.searchItunesSongs(query, capped));
+        if (items.size() < capped) {
+            for (Map<String, Object> item : providers.searchJiosaavn(query, capped)) {
+                if (items.size() >= capped) break;
+                item.putIfAbsent("links", CatalogProviderClient.musicLinks(
+                    String.valueOf(item.getOrDefault("title", "")), String.valueOf(item.getOrDefault("artist", ""))));
+                items.add(item);
+            }
+        }
+        items = dedupeItems(items, capped);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("seed", query);
+        out.put("count", items.size());
+        out.put("items", items);
+        return out;
+    }
+
+    /** Trending songs with official 30-second preview audio for the public website player. */
+    @GetMapping("/api/catalog/trending/previews")
+    public Map<String, Object> trendingPreviews(@RequestParam(name = "limit", required = false, defaultValue = "12") int limit) {
+        int capped = clamp(limit, 1, 30);
+        List<Map<String, Object>> items = new ArrayList<>(providers.itunesTopSongs(capped));
+        if (items.isEmpty()) items.addAll(providers.searchItunesSongs("top hits", capped));
+        if (items.isEmpty()) items.addAll(providers.searchDeezerSongs("top hits", capped));
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("count", items.size());
+        out.put("source", "saavan+itunes");
+        out.put("items", items);
+        return out;
+    }
+
+    /**
+     * Imports a playlist link (Spotify, YouTube, Apple Music, JioSaavn) into the Saavan catalog.
+     * The result always uses Saavan's own catalog items so playback stays inside Saavan.
+     */
+    @GetMapping("/api/catalog/import/playlist")
+    public Map<String, Object> importPlaylist(@RequestParam(name = "url") String url) {
+        if (url == null || url.isBlank()) throw new IllegalArgumentException("url is required");
+        String link = url.trim();
+        if (!link.startsWith("http://") && !link.startsWith("https://")) throw new IllegalArgumentException("url must start with http");
+        String lower = link.toLowerCase(Locale.ROOT);
+        String platform;
+        String title = "";
+        String query = "";
+        List<Map<String, Object>> items = new ArrayList<>();
+
+        if (lower.contains("youtube.com") || lower.contains("youtu.be")) {
+            platform = "youtube";
+            String listId = paramValue(link, "list");
+            if (!listId.isBlank()) {
+                Map<String, Object> pl = providers.youtubePlaylist(listId);
+                if (pl != null) {
+                    title = String.valueOf(pl.getOrDefault("title", ""));
+                    Object vids = pl.get("videos");
+                    if (vids instanceof List<?> list) {
+                        for (Object o : list) if (o instanceof Map<?, ?> raw) {
+                            @SuppressWarnings("unchecked") Map<String, Object> m = (Map<String, Object>) raw;
+                            items.add(m);
+                        }
+                    }
+                }
+            }
+            if (query.isBlank() && !title.isBlank()) query = title;
+        } else if (lower.contains("spotify.com") || lower.contains("spotify:")) {
+            platform = "spotify";
+            title = fetchOEmbedTitle("https://open.spotify.com/oembed?url=" + enc(link));
+            query = title;
+        } else if (lower.contains("music.apple.com") || lower.contains("itunes.apple.com")) {
+            platform = "apple_music";
+            query = slugFromUrl(link);
+            title = query;
+        } else if (lower.contains("jiosaavn.com") || lower.contains("saavn.com")) {
+            platform = "jiosaavn";
+            query = slugFromUrl(link);
+            title = query;
+        } else {
+            platform = "link";
+            query = slugFromUrl(link);
+            title = query;
+        }
+        if (query.isBlank()) query = "top hits";
+
+        if (items.isEmpty()) {
+            List<Map<String, Object>> saavanCatalog = new ArrayList<>();
+            for (Map<String, Object> item : providers.searchJiosaavn(query, 15)) {
+                item.putIfAbsent("links", CatalogProviderClient.musicLinks(
+                    String.valueOf(item.getOrDefault("title", "")), String.valueOf(item.getOrDefault("artist", ""))));
+                saavanCatalog.add(item);
+            }
+            saavanCatalog.addAll(providers.searchItunesSongs(query, 15));
+            items = dedupeItems(saavanCatalog, 30);
+        }
+        if (title.isBlank()) title = query;
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("platform", platform);
+        out.put("title", title);
+        out.put("query", query);
+        out.put("source", "saavan");
+        out.put("count", items.size());
+        out.put("items", items);
+        return out;
+    }
+
+    private static String paramValue(String url, String key) {
+        try {
+            for (String pair : URIsplit(url)) {
+                int eq = pair.indexOf('=');
+                if (eq > 0 && pair.substring(0, eq).equals(key)) return pair.substring(eq + 1);
+            }
+        } catch (Exception ignored) {
+        }
+        return "";
+    }
+
+    private static List<String> URIsplit(String url) {
+        List<String> out = new ArrayList<>();
+        int q = url.indexOf('?');
+        if (q < 0) return out;
+        String query = url.substring(q + 1);
+        int hash = query.indexOf('#');
+        if (hash >= 0) query = query.substring(0, hash);
+        for (String part : query.split("&")) if (!part.isBlank()) out.add(part);
+        return out;
+    }
+
+    private static String slugFromUrl(String url) {
+        try {
+            String path = URI.create(url).getPath();
+            if (path == null || path.isBlank()) return "";
+            String[] parts = path.split("/");
+            String best = "";
+            for (String p : parts) {
+                if (p.length() > best.length() && !p.matches("[a-z]{2}(-[a-z]{2})?")) best = p;
+            }
+            best = java.net.URLDecoder.decode(best, StandardCharsets.UTF_8);
+            best = best.replaceAll("[._-]+", " ").replaceAll("[^A-Za-z0-9 ]", " ").trim();
+            return best.length() > 80 ? best.substring(0, 80) : best;
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private String fetchOEmbedTitle(String url) {
+        try {
+            HttpRequest req = HttpRequest.newBuilder(URI.create(url))
+                .timeout(Duration.ofSeconds(8))
+                .header("User-Agent", "SaavanMusic/4.4")
+                .header("Accept", "application/json")
+                .GET().build();
+            HttpResponse<String> res = http.send(req, HttpResponse.BodyHandlers.ofString());
+            if (res.statusCode() < 200 || res.statusCode() >= 300) return "";
+            JsonNode node = mapper.readTree(res.body());
+            String t = node.path("title").asText("");
+            return t.length() > 80 ? t.substring(0, 80) : t;
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private static String enc(String s) {
+        return URLEncoder.encode(s == null ? "" : s, StandardCharsets.UTF_8);
+    }
+
+    private static List<Map<String, Object>> dedupeItems(List<Map<String, Object>> items, int limit) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        java.util.Set<String> seen = new HashSet<>();
+        for (Map<String, Object> item : items) {
+            String key = String.valueOf(item.getOrDefault("source", "")) + ":" + String.valueOf(item.getOrDefault("id", ""));
+            if (seen.add(key)) out.add(item);
+            if (out.size() >= limit) break;
+        }
+        return out;
     }
 
     // ---------- admin catalog management (X-Admin-Key) ----------

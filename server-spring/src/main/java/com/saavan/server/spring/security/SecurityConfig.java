@@ -33,6 +33,7 @@ public class SecurityConfig {
         "/privacy", "/privacy/", "/privacy/**",
         "/admin", "/admin/", "/admin/**", "/api/admin/**",
         "/api/assistant/**", "/api/ai/chat", "/api/site/**", "/api/catalog/**",
+        "/api/lyrics", "/api/lyrics/**", "/api/app/**",
         "/auth/otp/request", "/auth/otp/verify", "/auth/google", "/auth/facebook",
         "/auth/token/refresh", "/auth/logout",
         "/health", "/ready", "/music/stream/**"
@@ -47,7 +48,7 @@ public class SecurityConfig {
             x.addHeaderWriter(new StaticHeadersWriter("Cross-Origin-Resource-Policy", "same-origin"));
             x.httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true).preload(true).maxAgeInSeconds(31536000));
             x.contentSecurityPolicy(c -> c.policyDirectives(
-                "default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; script-src 'unsafe-inline'; img-src 'self' data:; media-src 'self'; font-src https://fonts.gstatic.com; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"));
+                "default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; script-src 'unsafe-inline'; img-src 'self' data: https:; media-src 'self' https:; font-src https://fonts.gstatic.com; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"));
             x.permissionsPolicy(p -> p.policy("camera=(), microphone=(), geolocation=(), payment=(), usb=()"));
         });
     }
@@ -103,7 +104,7 @@ public class SecurityConfig {
                 h.addHeaderWriter(new StaticHeadersWriter("Cross-Origin-Resource-Policy", "same-origin"));
                 h.httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true).preload(true).maxAgeInSeconds(31536000));
                 h.contentSecurityPolicy(c -> c.policyDirectives(
-                    "default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; script-src 'unsafe-inline'; img-src 'self' data:; media-src 'self'; font-src https://fonts.gstatic.com; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"));
+                    "default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; script-src 'unsafe-inline'; img-src 'self' data: https:; media-src 'self' https:; font-src https://fonts.gstatic.com; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"));
                 h.permissionsPolicy(p -> p.policy("camera=(), microphone=(), geolocation=(), payment=(), usb=()"));
             });
         return http.build();

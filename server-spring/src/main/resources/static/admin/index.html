@@ -381,7 +381,8 @@
     refresh:'<path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 4v6h-6"/>',
     trend:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
     inbox:'<path d="M3 13l3-8h12l3 8v6H3v-6z"/><path d="M3 13h5l1 2h6l1-2h5"/>',
-    layout:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>'
+    layout:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>',
+    heart:'<path d="M12 20s-7-4.4-7-9.5A4.5 4.5 0 0112 7a4.5 4.5 0 017 3.5C19 15.6 12 20 12 20z"/>'
   };
   function icon(name, cls){
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"'+(cls?' class="'+cls+'"':'')+'>'+(ICONS[name]||'')+'</svg>';
@@ -394,6 +395,7 @@
     {id:'artists',   label:'Artists & Editorial', icon:'mic'},
     {id:'pro',       label:'Pro Subscriptions', short:'Pro', icon:'pro', tab:true},
     {id:'users',     label:'Users & Activity', short:'Users', icon:'users', tab:true},
+    {id:'likes',     label:'Liked Songs', short:'Likes', icon:'heart'},
     {id:'prereg',    label:'Pre-Registrations', icon:'inbox'},
     {id:'website',   label:'Website Content', icon:'layout'},
     {id:'ads',       label:'Ads & Broadcasts', icon:'megaphone'},
@@ -406,14 +408,14 @@
     analytics:'Search tracks...', catalog:'Search catalog...', musicapi:'Search podcasts, featured, support...', artists:'Search artists...',
     users:'Search users...', ads:'Search campaigns...', moderation:'Search tickets...',
     regions:'Search regions...', royalties:'Search labels...', prereg:'Search pre-registered users...',
-    website:'Filter content...'
+    website:'Filter content...', likes:'Search liked songs, artists, users...'
   };
 
   const state = {
     view:'analytics', range:'30d', usersRange:'30d', search:'', catalogTab:'all', modFilter:'All',
     overview:null, users:[], catalog:null, artists:null, ads:null, moderation:null,
     regions:null, royalties:null, prereg:null, site:null, pro:null, settings:{}, activity:[],
-    musicapi:null
+    musicapi:null, likes:null
   };
 
   /* ---------- storage / api ---------- */
@@ -1095,9 +1097,30 @@
     return html;
   }
 
+  function renderLikes(){
+    const data = state.likes || {items:[], count:0, users:0};
+    const items = (data.items || []).filter(x => matches(state.search, [x.title, x.artist, x.phone, x.provider]));
+    let html = pageHead('Liked songs across all users',
+      'Every song users liked in the Saavan app, newest first',
+      '<span class="audio-badge">' + fmtPlain(data.count || items.length) + ' likes · ' + fmtPlain(data.users || 0) + ' users</span>');
+    html += '<div class="kpi-grid">';
+    html += kpiCard({label:'Total likes', value:fmt(data.count||0), note:'Stored in user_likes', icon:'heart', tone:'green', selected:true});
+    html += kpiCard({label:'Users who liked', value:fmt(data.users||0), note:'Unique listeners', icon:'users', tone:'blue'});
+    html += '</div>';
+    html += '<div class="section-title"><div><h2 style="display:inline">Liked songs</h2><span class="count">' + items.length + ' rows</span></div></div>';
+    html += '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Song</th><th>Artist</th><th>User</th><th>Source</th><th>Liked at</th></tr></thead><tbody>';
+    if(!items.length) html += emptyRow(5, 'No liked songs yet.');
+    items.forEach(x => {
+      html += '<tr><td class="cell-title">' + esc(x.title) + '</td><td>' + esc(x.artist || '—') + '</td><td>' + esc(x.phone || '—') +
+        '</td><td class="muted">' + esc(x.provider || '—') + '</td><td class="muted">' + esc(fmtDateTime(x.created_at)) + '</td></tr>';
+    });
+    html += '</tbody></table></div>';
+    return html;
+  }
+
   const RENDERERS = {
     analytics: renderAnalytics, catalog: renderCatalog, musicapi: renderMusicApi, artists: renderArtists, pro: renderPro,
-    users: renderUsers, ads: renderAds, moderation: renderModeration, regions: renderRegions,
+    users: renderUsers, likes: renderLikes, ads: renderAds, moderation: renderModeration, regions: renderRegions,
     royalties: renderRoyalties, prereg: renderPrereg, website: renderWebsite, settings: renderSettings
   };
 
@@ -1481,7 +1504,8 @@
         api('/api/admin/activity?range=' + encodeURIComponent(state.range)),
         api('/api/admin/preregistrations'),
         api('/api/admin/site'),
-        api('/api/admin/pro')
+        api('/api/admin/pro'),
+      api('/api/admin/likes')
       ]);
       state.overview = results[0];
       state.users = results[1] || [];
@@ -1496,6 +1520,7 @@
       state.prereg = results[10];
       state.site = results[11];
       state.pro = results[12];
+      state.likes = results[13] || {items:[], count:0, users:0};
       try{ await loadMusicApi(); }catch(e){}
       $('liveText').textContent = 'LIVE';
       render();

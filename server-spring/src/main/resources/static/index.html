@@ -814,7 +814,7 @@
         <div class="hero-actions">
           <a class="btn btn-mint" href="/downloads/saavan-app.apk" rel="noopener">
             <svg aria-hidden="true"><use href="#icoDownload"/></svg>
-            Download APK · v4.3.0
+            Download APK · v4.4.0
           </a>
           <a class="btn btn-ghost" href="#download">Install guide</a>
         </div>
@@ -869,6 +869,17 @@
         <div class="hero-progress" aria-hidden="true"><i></i></div>
       </div>
     </div>
+  </section>
+
+  <!-- Trending 30-second previews -->
+  <section class="wrap" id="trending" style="padding:56px 0 40px">
+    <p class="sec-tag">Trending now</p>
+    <h2 class="sec-title">Top 30-second previews. Press play.</h2>
+    <p class="sec-lead">Fresh trending songs from the Saavan catalog. Each preview plays for 30 seconds right here on the site.</p>
+    <div id="trendingList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:22px">
+      <p class="muted">Loading trending songs…</p>
+    </div>
+    <audio id="trendingAudio" preload="none" controls style="width:100%;margin-top:18px"></audio>
   </section>
 
   <!-- 01 Features -->
@@ -1296,13 +1307,13 @@
       <div>
         <p class="sec-tag">04 / Android APK</p>
         <h2 class="sec-title">Get Saavan Music.</h2>
-        <p class="sec-lead">Saavan Music v4.3.0 is live. Download the APK, allow installs from your browser if asked, and sign in with your phone number.</p>
+        <p class="sec-lead">Saavan Music v4.4.0 is live. Download the APK, allow installs from your browser if asked, and sign in with your phone number.</p>
         <div class="apk-actions">
           <a class="btn btn-mint" href="/downloads/saavan-app.apk" rel="noopener">
             <svg aria-hidden="true"><use href="#icoDownload"/></svg>
-            Download APK · v4.3.0
+            Download APK · v4.4.0
           </a>
-          <a class="btn btn-ghost" href="https://github.com/irahulsingh9/saavan-android/releases/tag/v4.3.0" target="_blank" rel="noopener">Release notes</a>
+          <a class="btn btn-ghost" href="https://github.com/irahulsingh9/saavan-android/releases/tag/v4.4.0" target="_blank" rel="noopener">Release notes</a>
         </div>
         <div class="apk-info">
           <span class="count"><span class="dot"></span> <span id="preregCount">17</span>&nbsp;people already pre-registered</span>
@@ -1349,7 +1360,7 @@
         </div>
         <div class="faq-item">
           <button class="faq-btn" type="button" aria-expanded="false">How do I install Saavan on Android?<svg aria-hidden="true"><use href="#icoPlus"/></svg></button>
-          <div class="faq-answer">The Android app v4.3.0 is live. Tap “Download APK” on this page (or open /downloads/saavan-app.apk) and allow installs from this source when prompted. The APK is the official debug-signed build published on the project’s GitHub Release.</div>
+          <div class="faq-answer">The Android app v4.4.0 is live. Tap “Download APK” on this page (or open /downloads/saavan-app.apk) and allow installs from this source when prompted. The APK is the official signed release build served by Saavan.</div>
         </div>
       </div>
     </div>
@@ -1433,6 +1444,35 @@
 <script>
 (function () {
   function $(id) { return document.getElementById(id); }
+
+  // Trending 30-second song previews
+  (function () {
+    var tList = $('trendingList'), tAudio = $('trendingAudio');
+    if (!tList || !tAudio) return;
+    function loadTrending() {
+      fetch('/api/catalog/trending/previews?limit=12')
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          var items = (d.items || []).filter(function (x) { return x.previewUrl; });
+          if (!items.length) { tList.innerHTML = '<p class="muted">Trending previews are loading. Please refresh in a moment.</p>'; return; }
+          tList.innerHTML = '';
+          items.forEach(function (item) {
+            var card = document.createElement('button');
+            card.type = 'button';
+            card.style.cssText = 'display:flex;align-items:center;gap:10px;text-align:left;padding:10px;border-radius:16px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);cursor:pointer;color:inherit';
+            var img = document.createElement('img'); img.src = item.artworkUrl || ''; img.alt = ''; img.style.cssText = 'width:48px;height:48px;border-radius:10px;object-fit:cover';
+            var meta = document.createElement('span'); meta.style.cssText = 'display:flex;flex-direction:column;min-width:0';
+            var b = document.createElement('b'); b.textContent = item.title || 'Track'; b.style.cssText = 'font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+            var s = document.createElement('span'); s.textContent = (item.artist || '') + ' · 0:30 preview'; s.style.cssText = 'font-size:11px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+            meta.appendChild(b); meta.appendChild(s); card.appendChild(img); card.appendChild(meta);
+            card.onclick = function () { tAudio.src = item.previewUrl; tAudio.play().catch(function () {}); };
+            tList.appendChild(card);
+          });
+        })
+        .catch(function () { tList.innerHTML = '<p class="muted">Trending previews are unavailable right now.</p>'; });
+    }
+    loadTrending();
+  })();
 
   // Theme toggle
   var themeBtn = $('themeToggle');
