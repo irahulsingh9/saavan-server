@@ -11,16 +11,16 @@ import java.util.Map;
 @RestController
 public class AppVersionController {
 
-    @Value("${saavan.app.version-code:40400}")
+    @Value("${saavan.app.version-code:40500}")
     private int versionCode;
 
-    @Value("${saavan.app.version-name:4.4.0}")
+    @Value("${saavan.app.version-name:4.5.0}")
     private String versionName;
 
     @Value("${saavan.app.apk-url:/downloads/saavan-app.apk}")
     private String apkUrl;
 
-    @Value("${saavan.app.notes:Animated splash, synced lyrics with triple-API fallback, beat equalizer, 3D haptics, offline downloads, playlist import, and faster search.}")
+    @Value("${saavan.app.notes:Stable playback with iTunes preview fallback, Figma-matched login and sign-up, safe-area fix for all Android phones, real Recently played, and curated World Top 50 podcasts.}")
     private String notes;
 
     @GetMapping("/api/app/version")

@@ -194,8 +194,7 @@ public class CatalogController {
                 "%" + query.toLowerCase(Locale.ROOT) + "%", "%" + query.toLowerCase(Locale.ROOT) + "%", capped);
         for (Map<String, Object> r : rows) items.add(podcastJson(r));
         if (query.isEmpty()) {
-            items.addAll(providers.searchItunesPodcasts("top podcasts", capped));
-            if (items.size() < capped) items.addAll(providers.searchItunesPodcasts("podcast", capped));
+            items.addAll(providers.topItunesPodcasts(capped));
             items = dedupeItems(items, capped);
         } else {
             List<Map<String, Object>> itunes = providers.searchItunesPodcasts(query, Math.min(capped, 20));

@@ -17,9 +17,13 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -1001,6 +1005,56 @@ public class CatalogProviderClient {
     // =====================================================================
     // Podcasts (iTunes Search API, free, no key)
     // =====================================================================
+
+    /** Curated world top podcasters, in chart order (matches the Saavan Top 50 design). */
+    private static final String[] TOP_PODCAST_SHOWS = {
+        "Figuring Out", "The Joe Rogan Experience", "Huberman Lab", "The Diary Of A CEO",
+        "The Ranveer Show", "Lex Fridman Podcast", "WTF is with Nikhil Kamath",
+        "Call Her Daddy", "On Purpose with Jay Shetty", "All-In Podcast"
+    };
+    private static final long TOP_PODCAST_TTL_MS = 6L * 60 * 60 * 1000;
+    private static volatile List<Map<String, Object>> topPodcastCache;
+    private static volatile long topPodcastCacheAt;
+
+    /**
+     * World Top 50 podcasts: curated top 10 resolved with real iTunes feed ids (so episodes play),
+     * then filled up to 50 with real iTunes podcast results. Cached for 6 hours.
+     */
+    public List<Map<String, Object>> topItunesPodcasts(int limit) {
+        long now = System.currentTimeMillis();
+        List<Map<String, Object>> cache = topPodcastCache;
+        if (cache == null || now - topPodcastCacheAt > TOP_PODCAST_TTL_MS) {
+            synchronized (this) {
+                cache = topPodcastCache;
+                if (cache == null || now - topPodcastCacheAt > TOP_PODCAST_TTL_MS) {
+                    List<Map<String, Object>> built = new ArrayList<>();
+                    Set<String> seen = new HashSet<>();
+                    for (String show : TOP_PODCAST_SHOWS) {
+                        List<Map<String, Object>> res = searchItunesPodcasts(show, 1);
+                        if (!res.isEmpty()) {
+                            Map<String, Object> item = res.get(0);
+                            String title = String.valueOf(item.get("title")).trim().toLowerCase(Locale.ROOT);
+                            if (seen.add(title)) built.add(item);
+                        }
+                    }
+                    String[] fillQueries = {"podcast", "top podcasts", "news podcast", "comedy podcast"};
+                    for (String q : fillQueries) {
+                        if (built.size() >= 50) break;
+                        for (Map<String, Object> item : searchItunesPodcasts(q, 50)) {
+                            if (built.size() >= 50) break;
+                            String title = String.valueOf(item.get("title")).trim().toLowerCase(Locale.ROOT);
+                            if (seen.add(title)) built.add(item);
+                        }
+                    }
+                    topPodcastCache = built;
+                    topPodcastCacheAt = System.currentTimeMillis();
+                    cache = built;
+                }
+            }
+        }
+        int n = Math.max(1, Math.min(limit, cache.size()));
+        return new ArrayList<>(cache.subList(0, n));
+    }
 
     public List<Map<String, Object>> searchItunesPodcasts(String query, int limit) {
         List<Map<String, Object>> out = new ArrayList<>();

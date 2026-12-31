@@ -38,7 +38,7 @@ public class SitePagesController {
         if (local.exists()) {
             return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType("application/vnd.android.package-archive"))
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"saavan-4.4.0.apk\"")
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"saavan-4.5.0.apk\"")
                 .header(HttpHeaders.CACHE_CONTROL, "public, max-age=300")
                 .body(local);
         }

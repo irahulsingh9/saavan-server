@@ -29,7 +29,7 @@ public final class SaavanRuleResponder {
             return "Goodbye! Enjoy your music on Saavan. Come back anytime! 🎶";
 
         if (matches(msg, "download app", "apk", "install app", "android app", "app download", "saavan app", "app kaise download"))
-            return "The Saavan Android app v4.4.0 is live. Download the APK from the official website: https://saavan-server.onrender.com/downloads/saavan-app.apk (it downloads the signed release build). For help, email helpsaavanmusic@gmail.com.";
+            return "The Saavan Android app v4.5.0 is live. Download the APK from the official website: https://saavan-server.onrender.com/downloads/saavan-app.apk (it downloads the signed release build). For help, email helpsaavanmusic@gmail.com.";
 
         if (matches(msg, "preregister", "pre register", "pre-register"))
 return "Pre-registration is now closed. Everyone who already pre-registered is on the early access list and will get the Android APK first. For any question, email helpsaavanmusic@gmail.com.";
