@@ -10,12 +10,12 @@ import org.springframework.web.bind.annotation.GetMapping;
 public class SitePagesController {
 
     /**
-     * Latest installable debug-signed build (v4.3.0 + phone/Google/Facebook auth,
-     * runtime English/Hindi switching). Kept on the GitHub Release so the server
-     * never has to store the binary itself.
+     * Latest installable debug-signed build (v4.3.0 + phone/Google/Facebook auth via
+     * Credential Manager, runtime English/Hindi switching, live synced lyrics).
+     * Kept on the GitHub Release so the server never has to store the binary itself.
      */
     private static final String APK_RELEASE_URL =
-        "https://github.com/irahulsingh9/saavan-android/releases/download/v4.3.0/saavan-4.3.0-auth.apk";
+        "https://github.com/irahulsingh9/saavan-android/releases/download/v4.3.0/saavan-4.3.0-0f42419.apk";
 
     @GetMapping({"/privacy", "/privacy/"})
     public String privacy() {
