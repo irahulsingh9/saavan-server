@@ -12,18 +12,28 @@ public class SmtpEmailSender {
     private final int port;
     private final String user;
     private final String pass;
+    private final int connectTimeoutMs;
+    private final int readTimeoutMs;
 
     public SmtpEmailSender(String host, int port, String user, String pass) {
+        this(host, port, user, pass, 10000, 15000);
+    }
+
+    public SmtpEmailSender(String host, int port, String user, String pass, int connectTimeoutMs, int readTimeoutMs) {
         this.host = host;
         this.port = port;
         this.user = user;
         this.pass = pass;
+        this.connectTimeoutMs = connectTimeoutMs;
+        this.readTimeoutMs = readTimeoutMs;
     }
 
     public boolean send(String to, String subject, String body) {
         Socket socket = null;
         try {
-            socket = new Socket(host, port);
+            socket = new Socket();
+            socket.connect(new java.net.InetSocketAddress(host, port), connectTimeoutMs);
+            socket.setSoTimeout(readTimeoutMs);
             BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
             BufferedWriter out = new BufferedWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8));
             String line;

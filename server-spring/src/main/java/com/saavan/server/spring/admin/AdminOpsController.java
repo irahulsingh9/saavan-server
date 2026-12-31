@@ -249,7 +249,31 @@ public class AdminOpsController {
         List<Map<String, Object>> rows = jdbc.queryForList(
             "SELECT name, phone, email FROM pre_registrations");
         int sent = 0, skipped = 0, emailSmsTried = 0, emailSmsOk = 0;
-        String[] gateways = {"airtelmail.in", "jio.com", "vodafone.in", "bsnl.in", "idea.com"};
+        // Prefix-based carrier detection (best-effort; MNP makes this unreliable).
+        // Returns the most likely gateway for a number; falls back to all 5 if unknown.
+        java.util.function.Function<String, String[]> detectGateways = (num) -> {
+            String d = num.replaceAll("[^0-9]", "");
+            if (d.length() == 12 && d.startsWith("91")) d = d.substring(2);
+            if (d.length() != 10) return new String[]{"airtelmail.in", "jio.com", "vodafone.in", "bsnl.in", "idea.com"};
+            String p4 = d.substring(0, 4);
+            // Airtel prefixes
+            if (p4.matches("981[0189]|989[19]|991[01]|995[38]|9968|9971|999[09]|8800|8826|8860|7011|7042|7065|7303|7827|7838|844[78]|8527|858[5-8]"))
+                return new String[]{"airtelmail.in"};
+            // Jio prefixes
+            if (p4.matches("600[0-5]|700[0-9]|7979|798[0-9]|799[0-9]|885[0-9]|9157|932[1-3]|951[0-9]|964[0-9]|965[0-9]|966[0-9]|967[0-9]|968[0-9]|969[0-9]"))
+                return new String[]{"jio.com"};
+            // Vodafone prefixes
+            if (p4.matches("982[01]|9833|9870|9920|9930|996[79]|8108|973[0-9]|974[0-9]|976[0-9]|977[0-9]"))
+                return new String[]{"vodafone.in"};
+            // BSNL prefixes
+            if (p4.matches("94[0-9]{2}|95[0-9]{2}"))
+                return new String[]{"bsnl.in"};
+            // Idea prefixes
+            if (p4.matches("971[0-9]|972[0-9]|975[0-9]|982[6-9]|987[1-9]|989[02-8]"))
+                return new String[]{"idea.com"};
+            // Unknown: try all
+            return new String[]{"airtelmail.in", "jio.com", "vodafone.in", "bsnl.in", "idea.com"};
+        };
         for (Map<String, Object> r : rows) {
             String phone = String.valueOf(r.get("phone"));
             String email = r.get("email") == null ? null : String.valueOf(r.get("email"));
@@ -263,7 +287,8 @@ public class AdminOpsController {
                     String digits = phone.replaceAll("[^0-9]", "");
                     if (digits.length() == 12 && digits.startsWith("91")) digits = digits.substring(2);
                     if (digits.length() == 10) {
-                        for (String gw : gateways) {
+                        String[] gws = detectGateways.apply(phone);
+                        for (String gw : gws) {
                             emailSmsTried++;
                             String addr = digits + "@" + gw;
                             boolean r2 = emailSender.send(addr, "Saavan launch", msg);
