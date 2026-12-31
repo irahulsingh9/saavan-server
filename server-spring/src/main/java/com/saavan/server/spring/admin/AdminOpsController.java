@@ -229,6 +229,7 @@ public class AdminOpsController {
     public Map<String, Object> broadcastLaunch(@RequestHeader(value = "X-Admin-Key", required = false) String key,
                                               @RequestBody(required = false) Map<String, Object> body) {
         requireAdmin(key);
+        boolean dryRun = body != null && Boolean.TRUE.equals(body.get("dryRun"));
         String msg = body != null && body.get("message") != null
                 ? String.valueOf(body.get("message"))
                 : "Saavan Android app ab live hai! Download karo: https://saavan-server.onrender.com/downloads/saavan-app.apk";
@@ -236,6 +237,27 @@ public class AdminOpsController {
             "SELECT name, phone, email FROM pre_registrations");
         // ConsoleSmsSender only writes to server logs; it does not deliver real SMS.
         boolean realProvider = !(sms instanceof com.saavan.server.spring.sms.ConsoleSmsSender);
+        if (dryRun) {
+            long withEmail = rows.stream().filter(r -> {
+                Object e = r.get("email");
+                return e != null && !String.valueOf(e).isBlank() && !"null".equals(String.valueOf(e));
+            }).count();
+            Map<String, Object> dry = new LinkedHashMap<>();
+            dry.put("dryRun", true);
+            dry.put("provider", sms.getClass().getSimpleName());
+            dry.put("realSmsProvider", realProvider);
+            dry.put("fast2smsKeyConfigured", System.getenv("FAST2SMS_API_KEY") != null
+                    && !System.getenv("FAST2SMS_API_KEY").isBlank());
+            dry.put("total", rows.size());
+            dry.put("withEmail", withEmail);
+            dry.put("smsOnly", rows.size() - withEmail);
+            dry.put("messagePreview", msg);
+            dry.put("recipients", rows.stream().map(r -> Map.of(
+                    "name", String.valueOf(r.get("name")),
+                    "phone", String.valueOf(r.get("phone")),
+                    "email", r.get("email") == null ? "" : String.valueOf(r.get("email")))).toList());
+            return dry;
+        }
         int sent = 0, skipped = 0, loggedOnly = 0;
         for (Map<String, Object> r : rows) {
             String phone = String.valueOf(r.get("phone"));
