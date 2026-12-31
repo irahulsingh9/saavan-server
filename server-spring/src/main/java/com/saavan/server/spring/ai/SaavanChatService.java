@@ -82,8 +82,7 @@ public class SaavanChatService {
         // Anonymous chat without a guest id stays stateless: no shared memory between users.
         if (phone == null || phone.isBlank()) {
             if (SaavanReplyGuard.isIdentityQuestion(trimmed)) {
-                lastMode = "rules";
-                return new ChatResult(null, SaavanRuleResponder.respond(trimmed), lastMode, null);
+                return new ChatResult(null, SaavanRuleResponder.respond(trimmed), "rules", null);
             }
             List<Map<String, String>> llmMessages = new ArrayList<>();
             llmMessages.add(Map.of("role", "system", "content", SYSTEM_PROMPT));
@@ -93,8 +92,8 @@ public class SaavanChatService {
             }
             appendClientHistory(llmMessages, clientHistory);
             llmMessages.add(Map.of("role", "user", "content", trimmed));
-            String reply = generateReply(llmMessages, trimmed);
-            return new ChatResult(null, reply, lastMode, null);
+            Generated generated = generateReply(llmMessages, trimmed);
+            return new ChatResult(null, generated.reply, generated.mode, null);
         }
 
         long convId = ensureConversation(phone, conversationId, trimmed);
@@ -104,8 +103,7 @@ public class SaavanChatService {
             String verified = SaavanRuleResponder.respond(trimmed);
             long assistantMessageId = conversations.addMessage(convId, "assistant", verified);
             conversations.touch(convId);
-            lastMode = "rules";
-            return new ChatResult(convId, verified, lastMode, assistantMessageId);
+            return new ChatResult(convId, verified, "rules", assistantMessageId);
         }
 
         List<Map<String, Object>> recent = conversations.listRecentMessages(convId, MAX_HISTORY_MESSAGES + 1);
@@ -127,25 +125,27 @@ public class SaavanChatService {
             }
         }
 
-        String reply = generateReply(llmMessages, trimmed);
-        String mode = lastMode;
-        long assistantMessageId = conversations.addMessage(convId, "assistant", reply);
+        Generated generated = generateReply(llmMessages, trimmed);
+        long assistantMessageId = conversations.addMessage(convId, "assistant", generated.reply);
         conversations.touch(convId);
-        return new ChatResult(convId, reply, mode, assistantMessageId);
+        return new ChatResult(convId, generated.reply, generated.mode, assistantMessageId);
     }
 
-    private String lastMode = "rules";
+    /** Reply text plus which engine produced it (kept local so concurrent chats never share state). */
+    private static final class Generated {
+        final String reply;
+        final String mode;
+        Generated(String reply, String mode) { this.reply = reply; this.mode = mode; }
+    }
 
-    private String generateReply(List<Map<String, String>> llmMessages, String userMessage) {
+    private Generated generateReply(List<Map<String, String>> llmMessages, String userMessage) {
         if (gemini.isConfigured()) {
             String aiReply = SaavanReplyGuard.generateValidated(gemini, llmMessages, 0.2, 600);
             if (aiReply != null && !aiReply.isBlank()) {
-                lastMode = "ai";
-                return aiReply;
+                return new Generated(aiReply, "ai");
             }
         }
-        lastMode = "rules";
-        return SaavanRuleResponder.respond(userMessage);
+        return new Generated(SaavanRuleResponder.respond(userMessage), "rules");
     }
 
     private static void appendClientHistory(List<Map<String, String>> target, List<Map<String, String>> history) {

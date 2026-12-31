@@ -67,16 +67,11 @@ public class OAuthService {
             if (email.isBlank() || email.equals("google:")) {
                 throw new IllegalArgumentException("google token missing email");
             }
-            // Ensure the email is verified
-            if (!node.path("email_verified").asBoolean(false) && node.path("email_verified").asText("").equals("true")) {
-                // ok
-            }
-            if (!node.path("email_verified").asBoolean(true)) {
-                // Google returns email_verified as string "true"/"false" sometimes
-                String ev = node.path("email_verified").asText("");
-                if (!"true".equalsIgnoreCase(ev)) {
-                    throw new IllegalArgumentException("google email not verified");
-                }
+            // Ensure the email is verified. Google returns email_verified as either a
+            // boolean true or the string "true", so compare the text form of the node.
+            String emailVerified = node.path("email_verified").asText("");
+            if (!"true".equalsIgnoreCase(emailVerified)) {
+                throw new IllegalArgumentException("google email not verified");
             }
             return email;
         } catch (IllegalArgumentException e) {
