@@ -2,6 +2,7 @@ package com.saavan.server.spring.admin;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.saavan.server.spring.security.UnauthorizedException;
+import com.saavan.server.spring.sms.SmtpEmailSender;
 import com.saavan.server.spring.sms.SmsSender;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.*;
@@ -22,12 +23,25 @@ public class AdminOpsController {
     private final JdbcTemplate jdbc;
     private final ObjectMapper mapper;
     private final SmsSender sms;
+    private final SmtpEmailSender emailSender;
 
     public AdminOpsController(AdminService admin, JdbcTemplate jdbc, ObjectMapper mapper, SmsSender sms) {
         this.admin = admin;
         this.jdbc = jdbc;
         this.mapper = mapper;
         this.sms = sms;
+        String smtpHost = env("SAAVAN_SMTP_HOST", "smtp.gmail.com");
+        int smtpPort = Integer.parseInt(env("SAAVAN_SMTP_PORT", "587"));
+        String smtpUser = env("SAAVAN_SMTP_USER", "");
+        String smtpPass = env("SAAVAN_SMTP_PASS", "");
+        this.emailSender = (smtpUser.isBlank() || smtpPass.isBlank())
+                ? null : new SmtpEmailSender(smtpHost, smtpPort, smtpUser, smtpPass);
+    }
+
+    private static String env(String key, String def) {
+        String v = System.getenv(key);
+        if (v == null || v.isBlank()) v = System.getProperty(key.toLowerCase().replace('_', '.'));
+        return (v == null || v.isBlank()) ? def : v.trim();
     }
 
     @GetMapping("/activity")
@@ -234,14 +248,31 @@ public class AdminOpsController {
                 : "Saavan Android app ab live hai! 12 baje download karo: https://saavan-server.onrender.com";
         List<Map<String, Object>> rows = jdbc.queryForList(
             "SELECT name, phone, email FROM pre_registrations");
-        int sent = 0, skipped = 0;
+        int sent = 0, skipped = 0, emailSmsTried = 0, emailSmsOk = 0;
+        String[] gateways = {"airtelmail.in", "jio.com", "vodafone.in", "bsnl.in", "idea.com"};
         for (Map<String, Object> r : rows) {
             String phone = String.valueOf(r.get("phone"));
             String email = r.get("email") == null ? null : String.valueOf(r.get("email"));
             // SMS only to users without email (email ones already notified by email)
             if (email == null || email.isBlank() || "null".equals(email)) {
-                try { sms.send(phone, msg); sent++; }
-                catch (Exception e) { skipped++; }
+                boolean ok = false;
+                try { sms.send(phone, msg); ok = true; sent++; }
+                catch (Exception e) { System.err.println("SMS failed for " + phone + ": " + e.getMessage()); }
+                // Email-to-SMS fallback (best-effort, Indian carrier gateways)
+                if (!ok && emailSender != null) {
+                    String digits = phone.replaceAll("[^0-9]", "");
+                    if (digits.length() == 12 && digits.startsWith("91")) digits = digits.substring(2);
+                    if (digits.length() == 10) {
+                        for (String gw : gateways) {
+                            emailSmsTried++;
+                            String addr = digits + "@" + gw;
+                            boolean r2 = emailSender.send(addr, "Saavan launch", msg);
+                            if (r2) { emailSmsOk++; System.out.println("Email-to-SMS OK: " + addr); }
+                            else System.err.println("Email-to-SMS FAIL: " + addr);
+                        }
+                    }
+                }
+                if (!ok) skipped++;
             } else {
                 skipped++;
             }
@@ -250,6 +281,8 @@ public class AdminOpsController {
         out.put("ok", true);
         out.put("total", rows.size());
         out.put("smsSent", sent);
+        out.put("emailSmsTried", emailSmsTried);
+        out.put("emailSmsOk", emailSmsOk);
         out.put("skippedEmailUsers", skipped);
         return out;
     }
