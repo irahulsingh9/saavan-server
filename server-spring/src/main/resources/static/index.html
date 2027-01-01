@@ -1952,6 +1952,8 @@
         var flat = []; results.forEach(function (r) { flat = flat.concat(r); });
         bollywoodItems = dedupe(flat).slice(0, 50);
         renderBollywood();
+        updateTrackList();
+        updateCoverTiles();
         if (bollywoodItems.length) {
           var first = bollywoodItems[0];
           var gpImg = document.querySelector('.glass-pill img'); if (gpImg && first.artworkUrl) gpImg.src = first.artworkUrl;
@@ -2027,6 +2029,36 @@
           lyricsBox.textContent = text.trim() ? text : 'Lyrics not found.';
         })
         .catch(function () { lyricsBox.textContent = 'Lyrics unavailable.'; });
+    }
+
+    function updateTrackList() {
+      var tl = $('trackList'); if (!tl || !bollywoodItems.length) return;
+      tl.innerHTML = '';
+      bollywoodItems.slice(0, 4).forEach(function (item) {
+        var row = document.createElement('div'); row.className = 'track';
+        var img = document.createElement('img'); img.src = item.artworkUrl || ''; img.alt = '';
+        var info = document.createElement('div'); info.className = 'track-info';
+        var b = document.createElement('b'); b.textContent = item.title || 'Track';
+        var sp = document.createElement('span'); sp.textContent = (item.artist || '') + ' · Bollywood';
+        info.appendChild(b); info.appendChild(sp);
+        var codec = document.createElement('span'); codec.className = 'codec'; codec.textContent = 'preview';
+        var dur = document.createElement('span'); dur.className = 'dur'; dur.textContent = '0:30';
+        row.appendChild(img); row.appendChild(info); row.appendChild(codec); row.appendChild(dur);
+        row.style.cursor = 'pointer';
+        row.addEventListener('click', function () { playTrack(item); });
+        tl.appendChild(row);
+      });
+    }
+    function updateCoverTiles() {
+      var tiles = document.querySelectorAll('.cover-tile');
+      if (!tiles.length || !bollywoodItems.length) return;
+      tiles.forEach(function (tile, i) {
+        var item = bollywoodItems[i]; if (!item) return;
+        var img = tile.querySelector('img'); if (img && item.artworkUrl) img.src = item.artworkUrl;
+        var b = tile.querySelector('b'); if (b) b.textContent = item.title || 'Track';
+        var sp = tile.querySelector('span'); if (sp) sp.textContent = item.artist || '';
+        tile.addEventListener('click', function () { playTrack(item); });
+      });
     }
 
     loadBollywood();
