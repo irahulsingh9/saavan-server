@@ -882,6 +882,27 @@
     <audio id="trendingAudio" preload="none" controls style="width:100%;margin-top:18px"></audio>
   </section>
 
+  <!-- Top 50 Bollywood songs -->
+  <section class="wrap" id="bollywood" style="padding:56px 0 40px">
+    <p class="sec-tag">Bollywood Top 50</p>
+    <h2 class="sec-title">Top 50 Bollywood songs. Tap to play 30s.</h2>
+    <p class="sec-lead">Real songs from the Saavan catalog. Each preview plays for 30 seconds right here on the site.</p>
+    <div id="bollywoodList"><p class="muted">Loading Bollywood songs…</p></div>
+  </section>
+
+  <!-- Top 10 songs from 2026 movies -->
+  <section class="wrap" id="movies2026" style="padding:56px 0 40px">
+    <p class="sec-tag">2026 Movie Songs</p>
+    <h2 class="sec-title">Top 10 songs from 2026 movies.</h2>
+    <p class="sec-lead">Tap a song to see its lyrics and play the 30-second preview on the side.</p>
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;align-items:start;margin-top:18px">
+      <div id="movieSongsList"><p class="muted">Loading movie songs…</p></div>
+      <div id="moviePlayerPanel" style="background:var(--card);border:1px solid var(--line);border-radius:24px;padding:16px">
+        <p class="muted">Select a song to view lyrics and play.</p>
+      </div>
+    </div>
+  </section>
+
   <!-- 01 Features -->
   <section class="s-features wrap" id="features">
     <p class="sec-tag">01 / Features</p>
@@ -1441,6 +1462,24 @@
   </div>
 </div>
 
+<!-- Site-wide 30s preview player -->
+<div id="miniPlayer" style="display:none;position:fixed;bottom:0;left:0;right:0;z-index:90;background:rgba(19,16,54,.94);backdrop-filter:blur(12px);border-top:1px solid var(--line-soft);padding:10px 16px">
+  <div style="max-width:1232px;margin:0 auto;display:flex;align-items:center;gap:12px">
+    <img id="mpArt" src="" alt="" style="width:44px;height:44px;border-radius:8px;object-fit:cover;flex:0 0 auto">
+    <div style="flex:1;min-width:0">
+      <div id="mpTitle" style="font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">—</div>
+      <div id="mpArtist" style="font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">—</div>
+    </div>
+    <button id="mpPlay" type="button" style="width:36px;height:36px;border-radius:50%;background:var(--mint);color:var(--mint-ink);border:0;cursor:pointer;flex:0 0 auto">▶</button>
+    <div style="flex:2;min-width:140px">
+      <input id="mpSeek" type="range" min="0" max="100" value="0" style="width:100%">
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted)"><span id="mpCur">0:00</span><span id="mpDur">0:00</span></div>
+    </div>
+    <button id="mpClose" type="button" style="background:transparent;border:0;color:var(--muted);cursor:pointer;font-size:18px;flex:0 0 auto">✕</button>
+  </div>
+  <audio id="siteAudio" preload="none"></audio>
+</div>
+
 <script>
 (function () {
   function $(id) { return document.getElementById(id); }
@@ -1473,7 +1512,7 @@
             var b = document.createElement('b'); b.textContent = item.title || 'Track'; b.style.cssText = 'font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
             var s = document.createElement('span'); s.textContent = (item.artist || '') + ' · 0:30 preview'; s.style.cssText = 'font-size:11px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
             meta.appendChild(b); meta.appendChild(s); card.appendChild(img); card.appendChild(meta);
-            card.onclick = function () { tAudio.src = audioSrc; tAudio.play().catch(function () {}); };
+            card.onclick = function () { var sa = $('siteAudio'); if (sa) { sa.pause(); } tAudio.src = audioSrc; tAudio.play().catch(function () {}); };
             tList.appendChild(card);
           });
         })
@@ -1859,6 +1898,140 @@
     if (send) send.onclick = sendMsg;
     if (input) input.onkeypress = function (e) { if (e.key === 'Enter') sendMsg(); };
   }
+
+  // ---- Site-wide 30s preview player + new sections ----
+  (function () {
+    function fmt(s) { s = Math.floor(s || 0); var m = Math.floor(s / 60); var r = s % 60; return m + ':' + (r < 10 ? '0' : '') + r; }
+    function playableUrl(x) { if (!x) return ''; if (x.previewUrl) return x.previewUrl; if (x.streamUrl) return x.streamUrl; return ''; }
+    var siteAudio = $('siteAudio');
+    var currentTrack = null;
+    function playTrack(item) {
+      var url = playableUrl(item);
+      if (!url) return;
+      var tAudio = $('trendingAudio'); if (tAudio) tAudio.pause();
+      currentTrack = item;
+      siteAudio.src = url;
+      siteAudio.play().catch(function () {});
+      var art = $('mpArt'); if (art) art.src = item.artworkUrl || '';
+      var t = $('mpTitle'); if (t) t.textContent = item.title || 'Track';
+      var a = $('mpArtist'); if (a) a.textContent = item.artist || '';
+      var mp = $('miniPlayer'); if (mp) mp.style.display = 'block';
+    }
+    if (siteAudio) {
+      siteAudio.addEventListener('play', function () { var b = $('mpPlay'); if (b) b.textContent = '⏸'; });
+      siteAudio.addEventListener('pause', function () { var b = $('mpPlay'); if (b) b.textContent = '▶'; });
+      siteAudio.addEventListener('timeupdate', function () {
+        var d = siteAudio.duration || 0; var cur = siteAudio.currentTime || 0;
+        var seek = $('mpSeek'); if (seek && d) seek.value = (cur / d * 100);
+        var c = $('mpCur'); if (c) c.textContent = fmt(cur);
+        var du = $('mpDur'); if (du) du.textContent = fmt(d || 30);
+      });
+      siteAudio.addEventListener('ended', function () { var b = $('mpPlay'); if (b) b.textContent = '▶'; });
+    }
+    var mpPlay = $('mpPlay'); if (mpPlay) mpPlay.addEventListener('click', function () { if (!siteAudio) return; if (siteAudio.paused) siteAudio.play(); else siteAudio.pause(); });
+    var mpSeek = $('mpSeek'); if (mpSeek) mpSeek.addEventListener('input', function () { if (siteAudio && siteAudio.duration) siteAudio.currentTime = this.value / 100 * siteAudio.duration; });
+    var mpClose = $('mpClose'); if (mpClose) mpClose.addEventListener('click', function () { if (siteAudio) siteAudio.pause(); var mp = $('miniPlayer'); if (mp) mp.style.display = 'none'; });
+
+    function fetchItunes(q, limit) {
+      return fetch('/api/catalog/itunes/search?q=' + encodeURIComponent(q) + '&limit=' + limit)
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) { return (d && Array.isArray(d.items)) ? d.items : []; })
+        .catch(function () { return []; });
+    }
+    function dedupe(list) {
+      var seen = new Set(); var out = [];
+      list.forEach(function (it) { var key = (it.source || '') + ':' + (it.id || ''); if (seen.has(key)) return; seen.add(key); out.push(it); });
+      return out;
+    }
+
+    // Top 50 Bollywood songs
+    var bollywoodItems = [];
+    function loadBollywood() {
+      var qs = ['bollywood hits 2025', 'bollywood top songs', 'hindi bollywood songs', 'bollywood 2024 hits'];
+      Promise.all(qs.map(function (q) { return fetchItunes(q, 30); })).then(function (results) {
+        var flat = []; results.forEach(function (r) { flat = flat.concat(r); });
+        bollywoodItems = dedupe(flat).slice(0, 50);
+        renderBollywood();
+        if (bollywoodItems.length) {
+          var first = bollywoodItems[0];
+          var gpImg = document.querySelector('.glass-pill img'); if (gpImg && first.artworkUrl) gpImg.src = first.artworkUrl;
+          var gpB = document.querySelector('.glass-pill b'); if (gpB) gpB.textContent = first.title || 'Track';
+          var gpS = document.querySelector('.glass-pill span'); if (gpS) gpS.textContent = (first.artist || '') + ' · preview';
+        }
+      });
+    }
+    function renderBollywood() {
+      var list = $('bollywoodList'); if (!list) return;
+      list.innerHTML = '';
+      if (!bollywoodItems.length) { list.innerHTML = '<p class="muted">Bollywood songs unavailable right now.</p>'; return; }
+      var grid = document.createElement('div');
+      grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-top:18px';
+      bollywoodItems.forEach(function (item) {
+        var card = document.createElement('button'); card.type = 'button';
+        card.style.cssText = 'text-align:left;padding:10px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);cursor:pointer;color:inherit';
+        var img = document.createElement('img'); img.src = item.artworkUrl || ''; img.alt = '';
+        img.style.cssText = 'width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:10px;margin-bottom:8px';
+        var b = document.createElement('b'); b.textContent = item.title || 'Track'; b.style.cssText = 'display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+        var s = document.createElement('span'); s.textContent = item.artist || ''; s.style.cssText = 'display:block;font-size:11px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px';
+        card.appendChild(img); card.appendChild(b); card.appendChild(s);
+        card.addEventListener('click', function () { playTrack(item); });
+        grid.appendChild(card);
+      });
+      list.appendChild(grid);
+    }
+
+    // Top 10 2026 movie songs
+    var movieItems = [];
+    function loadMovieSongs() {
+      var qs = ['bollywood movie songs 2026', 'hindi film songs 2026'];
+      Promise.all(qs.map(function (q) { return fetchItunes(q, 20); })).then(function (results) {
+        var flat = []; results.forEach(function (r) { flat = flat.concat(r); });
+        movieItems = dedupe(flat).slice(0, 10);
+        renderMovieSongs();
+        if (movieItems.length) selectMovieSong(movieItems[0]);
+      });
+    }
+    function renderMovieSongs() {
+      var list = $('movieSongsList'); if (!list) return;
+      list.innerHTML = '';
+      if (!movieItems.length) { list.innerHTML = '<p class="muted">Movie songs unavailable right now.</p>'; return; }
+      var ul = document.createElement('div'); ul.style.cssText = 'display:flex;flex-direction:column;gap:8px';
+      movieItems.forEach(function (item) {
+        var row = document.createElement('button'); row.type = 'button';
+        row.style.cssText = 'display:flex;align-items:center;gap:10px;text-align:left;padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);cursor:pointer;color:inherit;width:100%';
+        var img = document.createElement('img'); img.src = item.artworkUrl || ''; img.alt = ''; img.style.cssText = 'width:44px;height:44px;border-radius:8px;object-fit:cover;flex:0 0 auto';
+        var meta = document.createElement('div'); meta.style.cssText = 'flex:1;min-width:0';
+        var b = document.createElement('b'); b.textContent = item.title || 'Track'; b.style.cssText = 'display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+        var s = document.createElement('span'); s.textContent = item.artist || ''; s.style.cssText = 'display:block;font-size:11px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px';
+        meta.appendChild(b); meta.appendChild(s);
+        row.appendChild(img); row.appendChild(meta);
+        row.addEventListener('click', function () { selectMovieSong(item); playTrack(item); });
+        ul.appendChild(row);
+      });
+      list.appendChild(ul);
+    }
+    function selectMovieSong(item) {
+      var panel = $('moviePlayerPanel'); if (!panel) return;
+      panel.innerHTML = '';
+      var art = document.createElement('img'); art.src = item.artworkUrl || ''; art.alt = ''; art.style.cssText = 'width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:12px';
+      var title = document.createElement('h3'); title.textContent = item.title || 'Track'; title.style.cssText = 'margin-top:12px;font-size:18px;letter-spacing:-.3px';
+      var artist = document.createElement('p'); artist.textContent = item.artist || ''; artist.style.cssText = 'color:var(--muted);font-size:13px;margin-top:2px';
+      var lyricsBox = document.createElement('div'); lyricsBox.style.cssText = 'margin-top:12px;max-height:300px;overflow:auto;background:var(--inner);border:1px solid var(--line-soft);border-radius:12px;padding:12px;font-size:13px;color:var(--muted);white-space:pre-wrap;line-height:1.6';
+      lyricsBox.textContent = 'Loading lyrics…';
+      panel.appendChild(art); panel.appendChild(title); panel.appendChild(artist); panel.appendChild(lyricsBox);
+      fetch('/api/lyrics?title=' + encodeURIComponent(item.title || '') + '&artist=' + encodeURIComponent(item.artist || '') + '&duration=' + (item.durationSeconds || 0))
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) {
+          if (!d) { lyricsBox.textContent = 'Lyrics unavailable.'; return; }
+          var text = d.syncedLyrics || d.plainLyrics || '';
+          lyricsBox.textContent = text.trim() ? text : 'Lyrics not found.';
+        })
+        .catch(function () { lyricsBox.textContent = 'Lyrics unavailable.'; });
+    }
+
+    loadBollywood();
+    loadMovieSongs();
+  })();
 })();
 </script>
 </body>
